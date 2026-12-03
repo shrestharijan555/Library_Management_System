@@ -133,7 +133,7 @@ export function PolicySettingsForm({ policies }: PolicySettingsFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-zinc-600 dark:text-zinc-400">Fine / Day ($)</label>
+                <label className="text-xs text-zinc-600 dark:text-zinc-400">Fine / Day (NRs)</label>
                 <Input
                   type="number"
                   step="0.05"
@@ -219,7 +219,7 @@ export function PolicySettingsForm({ policies }: PolicySettingsFormProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs text-zinc-600 dark:text-zinc-400">Fine / Day ($)</label>
+                <label className="text-xs text-zinc-600 dark:text-zinc-400">Fine / Day (NRs)</label>
                 <Input
                   type="number"
                   step="0.05"

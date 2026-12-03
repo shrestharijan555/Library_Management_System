@@ -33,6 +33,12 @@ import {
   barcodeLookupSchema,
 } from "../src/lib/inventory/validation";
 import { formatCurrency, formatDate, getDaysDifference } from "../src/lib/utils";
+import {
+  validateAvatarUpload,
+  buildSafeAvatarPath,
+  isOwnedAvatarPath,
+  AVATAR_MAX_BYTES,
+} from "../src/lib/profile/avatar";
 import { DEMO_ACCOUNTS } from "../src/config/demo-accounts";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -423,13 +429,30 @@ async function runQA() {
   // ╚══════════════════════════════════════════════╝
   const S7 = "7. Utility Functions";
 
-  // formatCurrency (NPR default)
-  assert(S7, "formatCurrency: 0 cents → रु 0.00", formatCurrency(0) === "रु 0.00");
-  assert(S7, "formatCurrency: 100 cents → रु 1.00", formatCurrency(100) === "रु 1.00");
-  assert(S7, "formatCurrency: 5000 cents → रु 50.00", formatCurrency(5000) === "रु 50.00");
-  assert(S7, "formatCurrency: 50 cents → रु 0.50", formatCurrency(50) === "रु 0.50");
-  assert(S7, "formatCurrency: 1 cent → रु 0.01", formatCurrency(1) === "रु 0.01");
-  assert(S7, "formatCurrency: large amount (999999) → रु 9,999.99", formatCurrency(999999) === "रु 9,999.99");
+  // formatCurrency (NRs default)
+  assert(S7, "formatCurrency: 0 cents → NRs 0.00", formatCurrency(0) === "NRs 0.00");
+  assert(S7, "formatCurrency: 100 cents → NRs 1.00", formatCurrency(100) === "NRs 1.00");
+  assert(S7, "formatCurrency: 5000 cents → NRs 50.00", formatCurrency(5000) === "NRs 50.00");
+  assert(S7, "formatCurrency: 50 cents → NRs 0.50", formatCurrency(50) === "NRs 0.50");
+  assert(S7, "formatCurrency: 1 cent → NRs 0.01", formatCurrency(1) === "NRs 0.01");
+  assert(S7, "formatCurrency: large amount (999999) → NRs 9,999.99", formatCurrency(999999) === "NRs 9,999.99");
+
+  // Avatar validation & ownership security helpers (Module 6 & 9)
+  const validPngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+  const validJpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+  const spoofedHtmlBytes = new TextEncoder().encode("<svg onload=alert(1)>");
+  const testUidA = "11111111-1111-4111-8111-111111111111";
+  const testUidB = "22222222-2222-4222-8222-222222222222";
+
+  assert(S7, "avatar: valid PNG passes", validateAvatarUpload({ type: "image/png", size: validPngBytes.length }, validPngBytes).valid === true);
+  assert(S7, "avatar: valid JPEG passes", validateAvatarUpload({ type: "image/jpeg", size: validJpegBytes.length }, validJpegBytes).valid === true);
+  assert(S7, "avatar: SVG/HTML disguised as PNG rejected", validateAvatarUpload({ type: "image/png", size: spoofedHtmlBytes.length }, spoofedHtmlBytes).valid === false);
+  assert(S7, "avatar: unsupported MIME (image/svg+xml) rejected", validateAvatarUpload({ type: "image/svg+xml", size: 100 }, validPngBytes).valid === false);
+  assert(S7, "avatar: oversized (>2MB) rejected", validateAvatarUpload({ type: "image/png", size: AVATAR_MAX_BYTES + 1 }, validPngBytes).valid === false);
+  const safePathA = buildSafeAvatarPath(testUidA, "png", 1700000000000);
+  assert(S7, "avatar: owned path accepted for owner", isOwnedAvatarPath(testUidA, safePathA) === true);
+  assert(S7, "avatar: cross-user path rejected", isOwnedAvatarPath(testUidB, safePathA) === false);
+  assert(S7, "avatar: path traversal rejected", isOwnedAvatarPath(testUidA, `${testUidA}/../${testUidB}/avatar-1.png`) === false);
 
   // formatDate
   assert(S7, "formatDate: null → 'N/A'", formatDate(null) === "N/A");

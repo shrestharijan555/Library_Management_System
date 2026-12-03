@@ -7,7 +7,9 @@ import { users, loans, books, bookCopies, reservations, fines } from "@/db/schem
 import { requireAuthUser } from "@/lib/auth/session";
 import { hasPermission, PERMISSIONS, type UserRole } from "@/config/roles";
 import { DEFAULT_LIBRARY_POLICIES } from "@/config/site";
+import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import {
   Card,
   CardContent,
@@ -65,74 +67,70 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
     notFound();
   }
 
-  // 2. Fetch Active Loans
-  const activeLoansList = await db
-    .select({
-      id: loans.id,
-      bookId: books.id,
-      bookTitle: books.title,
-      copyBarcode: bookCopies.barcode,
-      issueDate: loans.issueDate,
-      dueDate: loans.dueDate,
-      returnDate: loans.returnDate,
-      status: loans.status,
-      renewalCount: loans.renewalCount,
-    })
-    .from(loans)
-    .innerJoin(books, eq(loans.bookId, books.id))
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .where(and(eq(loans.userId, memberId), eq(loans.status, "active")))
-    .orderBy(desc(loans.issueDate));
-
-  // 3. Fetch Historical Returned Loans
-  const loanHistoryList = await db
-    .select({
-      id: loans.id,
-      bookId: books.id,
-      bookTitle: books.title,
-      copyBarcode: bookCopies.barcode,
-      issueDate: loans.issueDate,
-      dueDate: loans.dueDate,
-      returnDate: loans.returnDate,
-      status: loans.status,
-      renewalCount: loans.renewalCount,
-    })
-    .from(loans)
-    .innerJoin(books, eq(loans.bookId, books.id))
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .where(and(eq(loans.userId, memberId), ne(loans.status, "active")))
-    .orderBy(desc(loans.returnDate))
-    .limit(20);
-
-  // 4. Fetch Active Reservations
-  const reservationsList = await db
-    .select({
-      id: reservations.id,
-      bookId: books.id,
-      bookTitle: books.title,
-      reservationDate: reservations.reservationDate,
-      expiryDate: reservations.expiryDate,
-      status: reservations.status,
-      queuePosition: reservations.queuePosition,
-    })
-    .from(reservations)
-    .innerJoin(books, eq(reservations.bookId, books.id))
-    .where(eq(reservations.userId, memberId))
-    .orderBy(desc(reservations.reservationDate));
-
-  // 5. Fetch Fines
-  const finesList = await db
-    .select({
-      id: fines.id,
-      amountCents: fines.amountCents,
-      status: fines.status,
-      reason: fines.reason,
-      createdAt: fines.createdAt,
-      paidAt: fines.paidAt,
-    })
-    .from(fines)
-    .where(eq(fines.userId, memberId))
-    .orderBy(desc(fines.createdAt));
+  // 2–5. Parallelize independent member detail queries (loans, history, reservations, fines)
+  const [activeLoansList, loanHistoryList, reservationsList, finesList] = await Promise.all([
+    db
+      .select({
+        id: loans.id,
+        bookId: books.id,
+        bookTitle: books.title,
+        copyBarcode: bookCopies.barcode,
+        issueDate: loans.issueDate,
+        dueDate: loans.dueDate,
+        returnDate: loans.returnDate,
+        status: loans.status,
+        renewalCount: loans.renewalCount,
+      })
+      .from(loans)
+      .innerJoin(books, eq(loans.bookId, books.id))
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .where(and(eq(loans.userId, memberId), eq(loans.status, "active")))
+      .orderBy(desc(loans.issueDate)),
+    db
+      .select({
+        id: loans.id,
+        bookId: books.id,
+        bookTitle: books.title,
+        copyBarcode: bookCopies.barcode,
+        issueDate: loans.issueDate,
+        dueDate: loans.dueDate,
+        returnDate: loans.returnDate,
+        status: loans.status,
+        renewalCount: loans.renewalCount,
+      })
+      .from(loans)
+      .innerJoin(books, eq(loans.bookId, books.id))
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .where(and(eq(loans.userId, memberId), ne(loans.status, "active")))
+      .orderBy(desc(loans.returnDate))
+      .limit(20),
+    db
+      .select({
+        id: reservations.id,
+        bookId: books.id,
+        bookTitle: books.title,
+        reservationDate: reservations.reservationDate,
+        expiryDate: reservations.expiryDate,
+        status: reservations.status,
+        queuePosition: reservations.queuePosition,
+      })
+      .from(reservations)
+      .innerJoin(books, eq(reservations.bookId, books.id))
+      .where(eq(reservations.userId, memberId))
+      .orderBy(desc(reservations.reservationDate)),
+    db
+      .select({
+        id: fines.id,
+        amountCents: fines.amountCents,
+        status: fines.status,
+        reason: fines.reason,
+        createdAt: fines.createdAt,
+        paidAt: fines.paidAt,
+      })
+      .from(fines)
+      .where(eq(fines.userId, memberId))
+      .orderBy(desc(fines.createdAt)),
+  ]);
 
   const canEdit = hasPermission(
     appUser.role as UserRole,
@@ -204,6 +202,12 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
           >
             <ArrowLeft className="size-4" />
           </Link>
+          <UserAvatar
+            userId={member.id}
+            fullName={member.fullName}
+            avatarUrl={member.avatarUrl}
+            size="lg"
+          />
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="text-xs">
@@ -299,7 +303,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
               Outstanding Dues
             </span>
             <div className="text-lg font-bold text-zinc-900">
-              रु {(unpaidFinesCents / 100).toFixed(2)}
+              {formatCurrency(unpaidFinesCents)}
             </div>
           </div>
         </div>
@@ -427,7 +431,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
               <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
                 <span className="text-zinc-500">Overdue Fine Rate</span>
                 <span className="font-bold text-zinc-900">
-                  रु {(policy.finePerDayCents / 100).toFixed(2)} / Day
+                  {formatCurrency(policy.finePerDayCents)} / Day
                 </span>
               </div>
 

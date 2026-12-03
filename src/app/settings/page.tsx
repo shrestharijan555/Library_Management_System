@@ -95,7 +95,7 @@ export default async function SettingsPage() {
               Institutional Policies & Configuration
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Administrator-only borrowing quotas, fine rates (NPR), and library contact details.
+              Administrator-only borrowing quotas, fine rates (NRs), and library contact details.
             </p>
           </div>
           <PolicySettingsForm policies={policies} />

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { User as MemberUser } from "@/types";
 import { Badge } from "@/components/ui/badge";
+import { formatCurrency } from "@/lib/utils";
 import { hasPermission, PERMISSIONS } from "@/config/roles";
 import { Button } from "@/components/ui/button";
 import { EditMemberDialog } from "./edit-member-dialog";
@@ -188,10 +189,10 @@ export function MembersTable({ members, currentUser, canEdit }: MembersTableProp
                     {member.unpaidFinesCents > 0 ? (
                       <span className="inline-flex items-center gap-1 font-bold text-zinc-900 bg-zinc-200 border border-zinc-300 px-2 py-0.5 rounded text-[11px] dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100">
                         <Receipt className="size-3" />
-                        <span>रु {(member.unpaidFinesCents / 100).toFixed(2)}</span>
+                        <span>{formatCurrency(member.unpaidFinesCents)}</span>
                       </span>
                     ) : (
-                      <span className="text-zinc-500 dark:text-zinc-400 font-medium text-[11px]">रु 0.00</span>
+                      <span className="text-zinc-500 dark:text-zinc-400 font-medium text-[11px]">{formatCurrency(0)}</span>
                     )}
                   </td>
 

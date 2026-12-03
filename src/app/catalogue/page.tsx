@@ -212,89 +212,64 @@ export default async function CataloguePage({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner Header */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">
-              {totalItems} {totalItems === 1 ? "Title" : "Titles"} Found
-            </Badge>
+    <div className="space-y-4">
+      {/* Compact Header with Inline Catalogue Statistics */}
+      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
+                Browse Books
+              </h1>
+              <Badge variant="secondary" className="text-[11px]">
+                {totalItems} {totalItems === 1 ? "Title" : "Titles"} Found
+              </Badge>
+            </div>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Search, filter, and explore library books and physical copy availability.
+            </p>
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
-            Browse Books
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-            Search, filter, and explore library books and physical copy availability.
-          </p>
+
+          {canCreateBook && (
+            <Link href="/catalogue/new" className="shrink-0">
+              <Button size="sm" className="gap-1.5 shadow-xs">
+                <Plus className="size-4" />
+                <span>Add New Book</span>
+              </Button>
+            </Link>
+          )}
         </div>
 
-        {canCreateBook && (
-          <Link href="/catalogue/new">
-            <Button className="gap-2 shadow-xs">
-              <Plus className="size-4" />
-              <span>Add New Book</span>
-            </Button>
-          </Link>
-        )}
-      </div>
-
-      {/* Summary KPI Counters Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <BookOpen className="size-4.5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Total Titles
-            </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+        {/* Compact Summary Strip (replaces oversized 4-card KPI row) */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-zinc-100 pt-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+          <span className="inline-flex items-center gap-1.5">
+            <BookOpen className="size-3.5 text-zinc-500" />
+            <span>Total Titles:</span>
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               {statsTotalBooks?.count ?? 0}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-            <BookCheck className="size-4.5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Available Titles
-            </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            </strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <BookCheck className="size-3.5 text-zinc-500" />
+            <span>Available Titles:</span>
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               {statsAvailableBooks?.count ?? 0}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
-            <Layers className="size-4.5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Physical Copies
-            </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            </strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Layers className="size-3.5 text-zinc-500" />
+            <span>Physical Copies:</span>
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               {statsTotalCopies?.sum ?? 0}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-            <FolderOpen className="size-4.5" />
-          </div>
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Categories
-            </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            </strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FolderOpen className="size-3.5 text-zinc-500" />
+            <span>Categories:</span>
+            <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
               {allCategories.length}
-            </div>
-          </div>
+            </strong>
+          </span>
         </div>
       </div>
 

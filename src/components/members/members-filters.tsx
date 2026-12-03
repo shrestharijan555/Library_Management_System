@@ -77,6 +77,7 @@ export function MembersFilters() {
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
+          <option value="suspended_inactive">Suspended / Inactive</option>
           <option value="suspended">Suspended</option>
           <option value="inactive">Inactive</option>
         </select>

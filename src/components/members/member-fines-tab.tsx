@@ -1,6 +1,7 @@
 import React from "react";
 import { Receipt, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { formatCurrency } from "@/lib/utils";
 
 export interface MemberFineItem {
   id: string;
@@ -60,7 +61,7 @@ export function MemberFinesTab({ fines }: MemberFinesTabProps) {
         {unpaidTotalCents > 0 ? (
           <div className="flex items-center gap-1.5 text-xs font-bold text-white bg-zinc-900 border border-zinc-900 px-2.5 py-1 rounded-md dark:bg-zinc-100 dark:text-zinc-900">
             <span>Outstanding Balance:</span>
-            <span>रु {(unpaidTotalCents / 100).toFixed(2)}</span>
+            <span>{formatCurrency(unpaidTotalCents)}</span>
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 bg-zinc-100 border border-zinc-200 px-2.5 py-1 rounded-md dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
@@ -96,7 +97,7 @@ export function MemberFinesTab({ fines }: MemberFinesTabProps) {
                     {fine.reason}
                   </td>
                   <td className="px-3 py-2.5 font-mono font-bold text-zinc-900">
-                    रु {(fine.amountCents / 100).toFixed(2)}
+                    {formatCurrency(fine.amountCents)}
                   </td>
                   <td className="px-3 py-2.5 text-zinc-500 whitespace-nowrap">
                     {fine.paidAt ? new Date(fine.paidAt).toLocaleDateString() : "—"}

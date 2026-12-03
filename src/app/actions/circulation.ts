@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users, bookCopies, books, loans, reservations, fines, auditLogs, authors, bookAuthors } from "@/db/schema";
 import { requireAuthUser } from "@/lib/auth/session";
 import { hasPermission, PERMISSIONS } from "@/config/roles";
+import { formatCurrency } from "@/lib/utils";
 import {
   getPolicyForRole,
   calculateOverdueFine,
@@ -114,13 +115,20 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
     return { error: `Copy status is "${copy.status}". Only available or reserved copies can be checked out.` };
   }
 
-  // If copy is reserved, ensure it is held for THIS member (not another student's ready hold)
+  // If copy is reserved, ensure it is held for THIS member's ready-for-pickup reservation
   const copyHold = await db.query.reservations.findFirst({
     where: and(
       eq(reservations.copyId, copyId),
       eq(reservations.status, "ready_for_pickup")
     ),
   });
+  if (copy.status === "reserved" && (!copyHold || copyHold.userId !== appUser.id)) {
+    return {
+      error: copyHold
+        ? "This physical copy is currently allocated to another member's ready-for-pickup reservation."
+        : "This physical copy is marked as reserved and cannot be issued without a matching ready-for-pickup reservation for this member.",
+    };
+  }
   if (copyHold && copyHold.userId !== appUser.id) {
     return {
       error: "This physical copy is currently allocated to another member's ready-for-pickup reservation.",
@@ -161,7 +169,7 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
   const totalUnpaid = Number(unpaidFines[0]?.total ?? 0);
   if (totalUnpaid > 5000) {
     return {
-      error: `Member has excessive unpaid fines (रु ${(totalUnpaid / 100).toFixed(2)}). Fines must be cleared before issuing new books.`,
+      error: `Member has excessive unpaid fines (${formatCurrency(totalUnpaid)}). Fines must be cleared before issuing new books.`,
     };
   }
 
@@ -178,7 +186,9 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
         SELECT id, status FROM book_copies WHERE id = ${copyId} FOR UPDATE
       `);
       const lockedCopy = (lockedCopyRows[0] as unknown as { id: string; status: string }) ?? null;
-      if (!lockedCopy || (lockedCopy.status !== "available" && lockedCopy.status !== "reserved")) {
+      const canIssueReserved =
+        lockedCopy?.status === "reserved" && Boolean(copyHold && copyHold.userId === appUser.id);
+      if (!lockedCopy || (lockedCopy.status !== "available" && !canIssueReserved)) {
         throw new Error("COPY_UNAVAILABLE");
       }
 
@@ -321,6 +331,16 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
 
   try {
     await db.transaction(async (tx) => {
+      // 0. Lock loan row inside transaction to prevent concurrent duplicate check-in
+      const lockedLoanRows = await tx.execute(sql`
+        SELECT id, status, copy_id FROM loans WHERE id = ${loanId} FOR UPDATE
+      `);
+      const lockedLoan =
+        (lockedLoanRows[0] as unknown as { id: string; status: string; copy_id: string }) ?? null;
+      if (!lockedLoan || (lockedLoan.status !== "active" && lockedLoan.status !== "overdue")) {
+        throw new Error("LOAN_ALREADY_RETURNED");
+      }
+
       // 1. Update loan record
       await tx
         .update(loans)
@@ -341,28 +361,31 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
         await sendNotification(tx, {
           userId: borrower.id,
           title: "Overdue Fine Assessed",
-          message: `A fine of रु ${(fineCalc.fineCents / 100).toFixed(2)} was assessed for the late return of "${bookTitle}".`,
+          message: `A fine of ${formatCurrency(fineCalc.fineCents)} was assessed for the late return of "${bookTitle}".`,
           type: "fine_assessed",
           link: "/my-loans",
         });
       }
 
-      // 3. Resolve next eligible hold in queue
-      const pendingRes = await tx
-        .select({
-          id: reservations.id,
-          userId: reservations.userId,
-          queuePosition: reservations.queuePosition,
-        })
-        .from(reservations)
-        .where(and(eq(reservations.bookId, copy.bookId), eq(reservations.status, "pending")))
-        .orderBy(reservations.queuePosition)
-        .limit(1);
+      // 3. Resolve next eligible hold in queue (lock row to prevent double-promotion under concurrent returns)
+      const pendingResRows = await tx.execute(sql`
+        SELECT id, user_id, queue_position
+        FROM reservations
+        WHERE book_id = ${copy.bookId} AND status = 'pending'
+        ORDER BY queue_position ASC
+        LIMIT 1
+        FOR UPDATE SKIP LOCKED
+      `);
+      const nextReservation =
+        (pendingResRows[0] as unknown as {
+          id: string;
+          user_id: string;
+          queue_position: number;
+        }) ?? null;
 
       let newCopyStatus: "available" | "reserved" = "available";
 
-      if (pendingRes.length > 0) {
-        const nextReservation = pendingRes[0];
+      if (nextReservation) {
         newCopyStatus = "reserved";
 
         // Expiry date for holding copy (7 days from now)
@@ -384,13 +407,13 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
           "reservation_ready",
           "reservation",
           nextReservation.id,
-          { copyId: copy.id, memberId: nextReservation.userId, expiryDate },
+          { copyId: copy.id, memberId: nextReservation.user_id, expiryDate },
           session.appUser.id
         );
 
         // Notify the reserving member that their book is ready for pickup
         await sendNotification(tx, {
-          userId: nextReservation.userId,
+          userId: nextReservation.user_id,
           title: "Hold Ready for Pickup!",
           message: `Your reserved book "${bookTitle}" is ready for pickup at the circulation desk until ${expiryDate.toLocaleDateString()}.`,
           type: "reservation_ready",
@@ -411,7 +434,7 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
         "loan_returned",
         "loan",
         loanId,
-        { copyId: copy.id, fineCents: fineCalc.fineCents, allocatedToHold: pendingRes.length > 0 },
+        { copyId: copy.id, fineCents: fineCalc.fineCents, allocatedToHold: Boolean(nextReservation) },
         session.appUser.id
       );
 
@@ -427,6 +450,9 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
       }
     });
   } catch (e) {
+    if (e instanceof Error && e.message === "LOAN_ALREADY_RETURNED") {
+      return { error: "This loan has already been returned or is no longer active." };
+    }
     console.error("Return error:", e);
     return { error: "Failed to process return." };
   }
@@ -647,7 +673,7 @@ export async function markLoanLostAction(loanId: string, notes?: string): Promis
       await sendNotification(tx, {
         userId: loanRec.userId,
         title: "Lost Item Fee Assessed",
-        message: `"${bookTitle}" was marked as lost. A replacement fee of रु 25.00 has been charged to your account.`,
+        message: `"${bookTitle}" was marked as lost. A replacement fee of ${formatCurrency(2500)} has been charged to your account.`,
         type: "fine_assessed",
         link: "/my-loans",
       });
@@ -860,7 +886,7 @@ export async function cancelReservationAction(
             .update(bookCopies)
             .set({ status: "available", updatedAt: new Date() })
             .where(eq(bookCopies.id, reservation.copyId));
-          await syncBookCopyCounters(reservation.bookId);
+          await syncBookCopyCounters(reservation.bookId, tx);
         }
       }
 
@@ -1276,9 +1302,15 @@ export async function searchMembersForCirculationAction(
   const overdueMap = new Map(overdueLoanRows.map((r) => [r.userId, r.cnt]));
   const finesMap = new Map(unpaidFineRows.map((r) => [r.userId, r.total]));
 
-  const results: CirculationMemberSearchResult[] = [];
-  for (const u of matchedUsers) {
-    const policy = await getPolicyForRole(u.role);
+  // Batch policy resolution per unique role in parallel (eliminates sequential await in loop)
+  const uniqueRoles = Array.from(new Set(matchedUsers.map((u) => u.role)));
+  const policyEntries = await Promise.all(
+    uniqueRoles.map(async (role) => [role, await getPolicyForRole(role)] as const)
+  );
+  const policyByRole = new Map(policyEntries);
+
+  const results: CirculationMemberSearchResult[] = matchedUsers.map((u) => {
+    const policy = policyByRole.get(u.role)!;
     const activeLoanCount = activeMap.get(u.id) ?? 0;
     const overdueLoanCount = overdueMap.get(u.id) ?? 0;
     const unpaidFinesCents = finesMap.get(u.id) ?? 0;
@@ -1294,10 +1326,10 @@ export async function searchMembersForCirculationAction(
       restrictionReason = `Loan limit reached (${activeLoanCount}/${policy.maxActiveLoans})`;
     } else if (unpaidFinesCents > 5000) {
       eligible = false;
-      restrictionReason = `Unpaid fines exceed रु 50.00 (रु ${(unpaidFinesCents / 100).toFixed(2)})`;
+      restrictionReason = `Unpaid fines exceed ${formatCurrency(5000)} (${formatCurrency(unpaidFinesCents)})`;
     }
 
-    results.push({
+    return {
       ...u,
       activeLoanCount,
       overdueLoanCount,
@@ -1306,8 +1338,8 @@ export async function searchMembersForCirculationAction(
       unpaidFinesCents,
       eligible,
       restrictionReason,
-    });
-  }
+    };
+  });
 
   return { results };
 }
@@ -1333,13 +1365,15 @@ export interface CirculationBookSearchResult {
   coverImageUrl: string | null;
   authors: string[];
   availableCopies: number;
+  borrowedCopies: number;
+  reservedCopies: number;
   totalCopies: number;
   copies: CirculationBookCopyResult[];
 }
 
 /**
  * Predictive multi-field book & physical copy search for Circulation Desk.
- * Matches book title, author name, ISBN, Book ID, Copy ID, or copy barcode.
+ * Matches book title, author name, ISBN, Book ID, Copy ID, copy barcode, or active Loan ID.
  * Physical barcodes are completely optional.
  */
 export async function searchBooksForCirculationAction(
@@ -1360,7 +1394,7 @@ export async function searchBooksForCirculationAction(
 
   const pattern = `%${trimmed}%`;
 
-  const [directBooks, authorBookMatches, copyBookMatches] = await Promise.all([
+  const [directBooks, authorBookMatches, copyBookMatches, loanBookMatches] = await Promise.all([
     db
       .select({ id: books.id })
       .from(books)
@@ -1388,6 +1422,16 @@ export async function searchBooksForCirculationAction(
         )
       )
       .limit(8),
+    db
+      .select({ bookId: loans.bookId })
+      .from(loans)
+      .where(
+        and(
+          or(eq(loans.status, "active"), eq(loans.status, "overdue")),
+          sql`${loans.id}::text ILIKE ${pattern}`
+        )
+      )
+      .limit(8),
   ]);
 
   const uniqueBookIds = Array.from(
@@ -1395,6 +1439,7 @@ export async function searchBooksForCirculationAction(
       ...directBooks.map((b) => b.id),
       ...authorBookMatches.map((b) => b.bookId),
       ...copyBookMatches.map((b) => b.bookId),
+      ...loanBookMatches.map((b) => b.bookId),
     ])
   ).slice(0, 8);
 
@@ -1445,7 +1490,12 @@ export async function searchBooksForCirculationAction(
       })
       .from(loans)
       .innerJoin(users, eq(loans.userId, users.id))
-      .where(and(inArray(loans.bookId, uniqueBookIds), eq(loans.status, "active"))),
+      .where(
+        and(
+          inArray(loans.bookId, uniqueBookIds),
+          or(eq(loans.status, "active"), eq(loans.status, "overdue"))
+        )
+      ),
   ]);
 
   const authorsByBook = new Map<string, string[]>();
@@ -1481,16 +1531,23 @@ export async function searchBooksForCirculationAction(
     copiesByBook.set(c.bookId, list);
   }
 
-  const results: CirculationBookSearchResult[] = bookRows.map((b) => ({
-    id: b.id,
-    title: b.title,
-    isbn: b.isbn,
-    coverImageUrl: b.coverImageUrl,
-    authors: authorsByBook.get(b.id) ?? [],
-    availableCopies: b.availableCopies,
-    totalCopies: b.totalCopies,
-    copies: copiesByBook.get(b.id) ?? [],
-  }));
+  const results: CirculationBookSearchResult[] = bookRows.map((b) => {
+    const bookCopyList = copiesByBook.get(b.id) ?? [];
+    const borrowedCopies = bookCopyList.filter((c) => c.status === "borrowed").length;
+    const reservedCopies = bookCopyList.filter((c) => c.status === "reserved").length;
+    return {
+      id: b.id,
+      title: b.title,
+      isbn: b.isbn,
+      coverImageUrl: b.coverImageUrl,
+      authors: authorsByBook.get(b.id) ?? [],
+      availableCopies: b.availableCopies,
+      borrowedCopies,
+      reservedCopies,
+      totalCopies: b.totalCopies,
+      copies: bookCopyList,
+    };
+  });
 
   return { results };
 }

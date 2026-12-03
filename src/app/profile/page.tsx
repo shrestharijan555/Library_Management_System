@@ -23,6 +23,7 @@ export default async function ProfilePage() {
         phone: appUser.phone ?? "",
         department: appUser.department ?? "",
         gradeClass: appUser.gradeClass ?? "",
+        avatarUrl: appUser.avatarUrl ?? null,
         createdAt: appUser.createdAt.toISOString(),
       }}
       policy={policy}

@@ -10,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Format currency amounts stored in paisa/cents (integer units).
- * Defaults to Nepalese Rupees (रु).
+ * Defaults to Nepali Rupees (NRs).
  */
 export function formatCurrency(amountCents: number, currency = "NPR"): string {
   const value = amountCents / 100;
@@ -19,7 +19,7 @@ export function formatCurrency(amountCents: number, currency = "NPR"): string {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(value);
-    return `रु ${formatted}`;
+    return `NRs ${formatted}`;
   }
   return new Intl.NumberFormat("en-US", {
     style: "currency",

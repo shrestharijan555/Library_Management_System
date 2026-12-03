@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { systemSettings } from "@/db/schema";
 import { DEFAULT_LIBRARY_POLICIES, type LibraryPolicy } from "@/config/site";
 import type { UserRole } from "@/config/roles";
+import { formatCurrency } from "@/lib/utils";
 
 /** Maximum overdue fine cap per single loan checkout in cents ($50.00) */
 export const MAX_FINE_PER_LOAN_CENTS = 5000;
@@ -91,7 +92,7 @@ export function calculateOverdueFine(
 
   let formattedNotice = "";
   if (fineCents > 0) {
-    formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (${gracePeriodDays}d grace period applied). Fine assessed: रु ${(fineCents / 100).toFixed(2)}.`;
+    formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (${gracePeriodDays}d grace period applied). Fine assessed: ${formatCurrency(fineCents)}.`;
   } else if (daysOverdue > 0 && daysOverdue <= gracePeriodDays) {
     formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (Within ${gracePeriodDays}-day grace period, no fine charged).`;
   }

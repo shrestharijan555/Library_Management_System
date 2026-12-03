@@ -23,7 +23,7 @@ const waiveFineSchema = z.object({
 
 const createFineSchema = z.object({
   memberCode: z.string().min(1, "Member code is required"),
-  amountCents: z.coerce.number().min(50, "Minimum fine is $0.50").max(50000, "Maximum fine is $500.00"),
+  amountCents: z.coerce.number().min(50, "Minimum fine is NRs 0.50").max(50000, "Maximum fine is NRs 500.00"),
   reason: z.string().min(3, "Reason is required").max(255),
 });
 

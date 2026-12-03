@@ -19,12 +19,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Users,
+  UserCheck,
   GraduationCap,
   Briefcase,
   AlertOctagon,
   ChevronLeft,
   ChevronRight,
   UserX,
+  X,
 } from "lucide-react";
 import { MembersSearch } from "@/components/members/members-search";
 import { MembersFilters } from "@/components/members/members-filters";
@@ -79,7 +81,9 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
     conditions.push(eq(users.role, role as UserRole));
   }
 
-  if (status !== "all") {
+  if (status === "suspended_inactive") {
+    conditions.push(or(eq(users.status, "suspended"), eq(users.status, "inactive")));
+  } else if (status !== "all") {
     conditions.push(eq(users.status, status as "active" | "suspended" | "inactive"));
   }
 
@@ -106,15 +110,8 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
       break;
   }
 
-  // 3 & 4 & 6. Parallelize count, paginated users, and KPI stats
-  const [
-    [totalCountResult],
-    rawUsersList,
-    [totalMembersStat],
-    [studentsStat],
-    [staffStat],
-    [suspendedStat],
-  ] = await Promise.all([
+  // 3 & 4 & 6. Parallelize filtered count, paginated users, and single consolidated KPI aggregate
+  const [[totalCountResult], rawUsersList, [memberStats]] = await Promise.all([
     db.select({ count: count() }).from(users).where(whereClause),
     db
       .select()
@@ -123,13 +120,15 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
       .orderBy(orderByClause)
       .limit(limit)
       .offset(offset),
-    db.select({ count: count() }).from(users),
-    db.select({ count: count() }).from(users).where(eq(users.role, "student")),
     db
-      .select({ count: count() })
-      .from(users)
-      .where(or(eq(users.role, "staff"), eq(users.role, "librarian"))),
-    db.select({ count: count() }).from(users).where(eq(users.status, "suspended")),
+      .select({
+        total: sql<number>`count(*)::int`,
+        active: sql<number>`COUNT(*) FILTER (WHERE ${users.status} = 'active')::int`,
+        suspendedOrInactive: sql<number>`COUNT(*) FILTER (WHERE ${users.status} IN ('suspended', 'inactive'))::int`,
+        students: sql<number>`COUNT(*) FILTER (WHERE ${users.role} = 'student')::int`,
+        staff: sql<number>`COUNT(*) FILTER (WHERE ${users.role} = 'staff')::int`,
+      })
+      .from(users),
   ]);
 
   const totalItems = totalCountResult?.count ?? 0;
@@ -205,6 +204,73 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
     return `/members?${p.toString()}`;
   };
 
+  const createCardFilterUrl = (opts: { role?: string; status?: string }) => {
+    const p = new URLSearchParams();
+    if (query) p.set("query", query);
+    if (opts.role && opts.role !== "all") p.set("role", opts.role);
+    if (opts.status && opts.status !== "all") p.set("status", opts.status);
+    if (sort !== "newest") p.set("sort", sort);
+    const qs = p.toString();
+    return qs ? `/members?${qs}` : "/members";
+  };
+
+  const isTotalActive = role === "all" && status === "all" && standing === "all";
+  const isActiveFilter = status === "active" && role === "all";
+  const isSuspendedFilter =
+    (status === "suspended_inactive" || status === "suspended" || status === "inactive") &&
+    role === "all";
+  const isStudentFilter = role === "student" && status === "all";
+  const isStaffFilter = role === "staff" && status === "all";
+  const hasCardFilter = !isTotalActive;
+
+  const statCards = [
+    {
+      key: "total",
+      label: "Total Members",
+      count: memberStats?.total ?? 0,
+      href: createCardFilterUrl({}),
+      active: isTotalActive,
+      icon: Users,
+      iconClass: "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100",
+    },
+    {
+      key: "active",
+      label: "Active",
+      count: memberStats?.active ?? 0,
+      href: createCardFilterUrl({ status: "active" }),
+      active: isActiveFilter,
+      icon: UserCheck,
+      iconClass: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
+    },
+    {
+      key: "suspended_inactive",
+      label: "Suspended / Inactive",
+      count: memberStats?.suspendedOrInactive ?? 0,
+      href: createCardFilterUrl({ status: "suspended_inactive" }),
+      active: isSuspendedFilter,
+      icon: AlertOctagon,
+      iconClass: "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300",
+    },
+    {
+      key: "students",
+      label: "Students",
+      count: memberStats?.students ?? 0,
+      href: createCardFilterUrl({ role: "student" }),
+      active: isStudentFilter,
+      icon: GraduationCap,
+      iconClass: "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100",
+    },
+    {
+      key: "staff",
+      label: "Staff",
+      count: memberStats?.staff ?? 0,
+      href: createCardFilterUrl({ role: "staff" }),
+      active: isStaffFilter,
+      icon: Briefcase,
+      iconClass: "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100",
+    },
+  ];
+
   return (
     <div className="space-y-4">
       {/* Compact Top Banner */}
@@ -219,70 +285,71 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
             </Badge>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Search, manage borrowing privileges, and review member accounts.
+            Search, manage borrowing privileges, and click any statistic card to filter members.
           </p>
         </div>
 
         {canCreateMember && <CreateMemberDialog />}
       </div>
 
-      {/* Compact KPI Counters Strip */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <Users className="size-4" />
-          </div>
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              Total
-            </span>
-            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
-              {totalMembersStat?.count ?? 0}
-            </div>
-          </div>
+      {/* Interactive Clickable KPI Filter Cards */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          {statCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link
+                key={card.key}
+                href={card.href}
+                prefetch={false}
+                aria-current={card.active ? "true" : undefined}
+                className={`group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-all ${
+                  card.active
+                    ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900 dark:border-zinc-100 dark:bg-zinc-800/80 dark:ring-zinc-100"
+                    : "border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/40"
+                }`}
+              >
+                <div className={`flex size-8 shrink-0 items-center justify-center rounded-md ${card.iconClass}`}>
+                  <Icon className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block truncate text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    {card.label}
+                  </span>
+                  <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
+                    {card.count}
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <GraduationCap className="size-4" />
-          </div>
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              Students
+        {hasCardFilter && (
+          <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
+            <span>
+              Showing filtered view:{" "}
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                {role !== "all" ? `Role = ${role}` : ""}
+                {role !== "all" && status !== "all" ? " · " : ""}
+                {status === "suspended_inactive"
+                  ? "Status = Suspended / Inactive"
+                  : status !== "all"
+                  ? `Status = ${status}`
+                  : ""}
+                {standing !== "all" ? ` · Standing = ${standing}` : ""}
+              </strong>
             </span>
-            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
-              {studentsStat?.count ?? 0}
-            </div>
+            <Link
+              href={createCardFilterUrl({})}
+              prefetch={false}
+              className="inline-flex items-center gap-1 font-medium text-zinc-900 hover:underline dark:text-zinc-100"
+            >
+              <X className="size-3.5" />
+              Clear filter
+            </Link>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <Briefcase className="size-4" />
-          </div>
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              Staff
-            </span>
-            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
-              {staffStat?.count ?? 0}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-8 items-center justify-center rounded-md bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-            <AlertOctagon className="size-4" />
-          </div>
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-              Suspended
-            </span>
-            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
-              {suspendedStat?.count ?? 0}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Search & Filter Controls */}

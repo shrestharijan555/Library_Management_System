@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useActionState } from "react";
+import React, { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   User as UserIcon,
   Mail,
@@ -12,15 +13,23 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  Camera,
+  Trash2,
+  Upload,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { AVATAR_ALLOWED_MIMES, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
 import {
   updateOwnProfileAction,
   changeOwnPasswordAction,
+  uploadAvatarAction,
+  removeAvatarAction,
   type ProfileActionResult,
 } from "@/app/actions/profile";
 import type { LibraryPolicy } from "@/config/site";
@@ -36,12 +45,16 @@ interface ProfileClientProps {
     phone: string;
     department: string;
     gradeClass: string;
+    avatarUrl: string | null;
     createdAt: string;
   };
   policy: LibraryPolicy;
 }
 
 export function ProfileClient({ user, policy }: ProfileClientProps) {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [profileState, profileAction, isProfilePending] = useActionState<
     ProfileActionResult | null,
     FormData
@@ -52,56 +65,255 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
     FormData
   >(changeOwnPasswordAction, null);
 
-  const initials = user.fullName
-    .split(" ")
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  // Avatar state
+  const [currentAvatarUrl, setCurrentAvatarUrl] = useState<string | null>(user.avatarUrl);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [avatarNotice, setAvatarNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [isUploadingAvatar, startUploadAvatar] = useTransition();
+  const [isRemovingAvatar, startRemoveAvatar] = useTransition();
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setAvatarNotice(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!AVATAR_ALLOWED_MIMES.includes(file.type as (typeof AVATAR_ALLOWED_MIMES)[number])) {
+      setAvatarNotice({
+        type: "error",
+        text: "Only JPEG, PNG, and WebP images are supported.",
+      });
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarNotice({
+        type: "error",
+        text: "Profile picture must be 2 MB or smaller.",
+      });
+      e.target.value = "";
+      return;
+    }
+
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleCancelPreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl(null);
+    setSelectedFile(null);
+    setAvatarNotice(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleUploadAvatar = () => {
+    if (!selectedFile) return;
+    setAvatarNotice(null);
+
+    startUploadAvatar(async () => {
+      const fd = new FormData();
+      fd.set("avatar", selectedFile);
+      const res = await uploadAvatarAction(null, fd);
+      if (res.error) {
+        setAvatarNotice({ type: "error", text: res.error });
+      } else {
+        setCurrentAvatarUrl(res.avatarUrl ?? null);
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+        setSelectedFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        setAvatarNotice({
+          type: "success",
+          text: res.message || "Profile picture updated successfully.",
+        });
+        router.refresh();
+      }
+    });
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarNotice(null);
+    startRemoveAvatar(async () => {
+      const res = await removeAvatarAction();
+      if (res.error) {
+        setAvatarNotice({ type: "error", text: res.error });
+      } else {
+        setCurrentAvatarUrl(null);
+        handleCancelPreview();
+        setAvatarNotice({
+          type: "success",
+          text: res.message || "Profile picture removed.",
+        });
+        router.refresh();
+      }
+    });
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
-      {/* Profile Header Card */}
+      {/* Profile Header Card + Avatar Management */}
       <Card className="border-zinc-200 dark:border-zinc-800">
-        <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-lg font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
-              {initials}
-            </div>
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-                  {user.fullName}
-                </h1>
-                <Badge variant="default" className="capitalize text-[11px]">
-                  <Shield className="size-3 mr-1" />
-                  {user.role}
-                </Badge>
-                <Badge variant="outline" className="capitalize text-[11px]">
-                  {user.status}
-                </Badge>
+        <CardContent className="p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <UserAvatar
+                userId={user.id}
+                fullName={user.fullName}
+                avatarUrl={currentAvatarUrl}
+                previewSrc={previewUrl}
+                size="xl"
+              />
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
+                    {user.fullName}
+                  </h1>
+                  <Badge variant="default" className="capitalize text-[11px]">
+                    <Shield className="size-3 mr-1" />
+                    {user.role}
+                  </Badge>
+                  <Badge variant="outline" className="capitalize text-[11px]">
+                    {user.status}
+                  </Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <span className="flex items-center gap-1.5">
+                    <Mail className="size-3.5" />
+                    {user.email}
+                  </span>
+                  <span className="flex items-center gap-1.5 font-mono">
+                    <CreditCard className="size-3.5" />
+                    {user.memberCode}
+                  </span>
+                  <span>Joined {formatDate(user.createdAt)}</span>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                <span className="flex items-center gap-1.5">
-                  <Mail className="size-3.5" />
-                  {user.email}
-                </span>
-                <span className="flex items-center gap-1.5 font-mono">
-                  <CreditCard className="size-3.5" />
-                  {user.memberCode}
-                </span>
-                <span>Joined {formatDate(user.createdAt)}</span>
-              </div>
             </div>
+
+            <Link href="/settings" className="shrink-0">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                <Settings className="size-3.5" />
+                Preferences
+              </Button>
+            </Link>
           </div>
 
-          <Link href="/settings">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-              <Settings className="size-3.5" />
-              Preferences
-            </Button>
-          </Link>
+          {/* Profile Picture Controls */}
+          <div className="flex flex-col gap-2.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-medium text-zinc-800 dark:text-zinc-200">Profile Picture:</span>{" "}
+                JPEG, PNG, or WebP up to 2 MB. Stored privately.
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={fileInputRef}
+                  id="avatar-file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                {!selectedFile ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isUploadingAvatar || isRemovingAvatar}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-8 gap-1.5 text-xs"
+                    >
+                      <Camera className="size-3.5" />
+                      {currentAvatarUrl ? "Replace Picture" : "Upload Picture"}
+                    </Button>
+
+                    {currentAvatarUrl && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploadingAvatar || isRemovingAvatar}
+                        onClick={handleRemoveAvatar}
+                        className="h-8 gap-1.5 text-xs text-zinc-600 hover:text-rose-600 dark:text-zinc-400"
+                      >
+                        {isRemovingAvatar ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="size-3.5" />
+                        )}
+                        Remove
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isUploadingAvatar}
+                      onClick={handleUploadAvatar}
+                      className="h-8 gap-1.5 text-xs"
+                    >
+                      {isUploadingAvatar ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="size-3.5" />
+                      )}
+                      Save Picture
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isUploadingAvatar}
+                      onClick={handleCancelPreview}
+                      className="h-8 gap-1 text-xs text-zinc-500"
+                    >
+                      <X className="size-3.5" />
+                      Cancel
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {selectedFile && (
+              <p className="text-[11px] text-zinc-500">
+                Previewing <strong className="text-zinc-800 dark:text-zinc-200">{selectedFile.name}</strong> (
+                {(selectedFile.size / 1024).toFixed(1)} KB). Click &ldquo;Save Picture&rdquo; to apply.
+              </p>
+            )}
+
+            {avatarNotice && (
+              <div
+                role={avatarNotice.type === "error" ? "alert" : "status"}
+                className={`flex items-center gap-2 rounded-lg border p-2.5 text-xs ${
+                  avatarNotice.type === "error"
+                    ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+                    : "border-zinc-300 bg-zinc-100 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                }`}
+              >
+                {avatarNotice.type === "error" ? (
+                  <AlertCircle className="size-4 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="size-4 shrink-0" />
+                )}
+                <span>{avatarNotice.text}</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
 

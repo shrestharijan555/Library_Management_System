@@ -16,6 +16,7 @@ import { logoutAction } from "@/app/actions/auth";
 import type { User } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 interface UserMenuProps {
   user: User;
@@ -47,17 +48,6 @@ export function UserMenu({ user }: UserMenuProps) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Get user initials for avatar fallback
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((part) => part[0])
-      .filter(Boolean)
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
-  };
-
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
       case "admin":
@@ -83,9 +73,12 @@ export function UserMenu({ user }: UserMenuProps) {
         className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white p-1.5 pr-2.5 transition-all duration-150 hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-zinc-950 cursor-pointer dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
       >
         {/* Avatar Circle */}
-        <div className="flex size-8 items-center justify-center rounded-md bg-zinc-900 text-xs font-semibold text-zinc-50 shadow-xs dark:bg-zinc-100 dark:text-zinc-900">
-          {getInitials(user.fullName)}
-        </div>
+        <UserAvatar
+          userId={user.id}
+          fullName={user.fullName}
+          avatarUrl={user.avatarUrl}
+          size="sm"
+        />
 
         <div className="hidden flex-col text-left sm:flex">
           <span className="truncate text-xs font-semibold text-zinc-900 max-w-[130px] dark:text-zinc-100">
@@ -109,9 +102,12 @@ export function UserMenu({ user }: UserMenuProps) {
           {/* User Details Header */}
           <div className="border-b border-zinc-100 pb-3 dark:border-zinc-800">
             <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-zinc-900 text-sm font-bold text-zinc-50 shadow-xs dark:bg-zinc-100 dark:text-zinc-900">
-                {getInitials(user.fullName)}
-              </div>
+              <UserAvatar
+                userId={user.id}
+                fullName={user.fullName}
+                avatarUrl={user.avatarUrl}
+                size="md"
+              />
               <div className="flex-1 overflow-hidden">
                 <h4 className="truncate text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   {user.fullName}

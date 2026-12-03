@@ -7,6 +7,14 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { requireAuthUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { logAudit } from "@/lib/audit/logger";
+import {
+  AVATAR_BUCKET,
+  buildSafeAvatarPath,
+  isOwnedAvatarPath,
+  validateAvatarUpload,
+} from "@/lib/profile/avatar";
 
 const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters.").max(100),
@@ -29,6 +37,7 @@ export interface ProfileActionResult {
   success?: boolean;
   message?: string;
   error?: string;
+  avatarUrl?: string | null;
 }
 
 export async function updateOwnProfileAction(
@@ -102,5 +111,134 @@ export async function changeOwnPasswordAction(
   } catch (err) {
     console.error("changeOwnPasswordAction error:", err);
     return { error: "Unable to update password right now." };
+  }
+}
+
+/**
+ * Upload or replace the authenticated user's own profile picture in the private `avatars` bucket.
+ * Ownership is strictly bound to session.appUser.id — client-supplied user IDs are ignored.
+ */
+export async function uploadAvatarAction(
+  _prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const { appUser } = await requireAuthUser();
+
+  const file = formData.get("avatar");
+  if (!(file instanceof File)) {
+    return { error: "Please choose an image file to upload." };
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return { error: "Unable to read the uploaded file." };
+  }
+
+  const validation = validateAvatarUpload(
+    { type: file.type, size: file.size },
+    bytes
+  );
+  if (!validation.valid || !validation.mime || !validation.ext) {
+    return { error: validation.error || "Invalid profile picture." };
+  }
+
+  const newPath = buildSafeAvatarPath(appUser.id, validation.ext);
+  const previousPath = appUser.avatarUrl;
+
+  try {
+    const supabase = createAdminClient();
+    if (!supabase) {
+      return { error: "Avatar storage service is not configured." };
+    }
+    const { error: uploadError } = await supabase.storage
+      .from(AVATAR_BUCKET)
+      .upload(newPath, Buffer.from(bytes), {
+        contentType: validation.mime,
+        upsert: false,
+        cacheControl: "300",
+      });
+
+    if (uploadError) {
+      console.error("uploadAvatarAction storage error:", uploadError);
+      return { error: "Failed to store profile picture. Please try again." };
+    }
+
+    await db
+      .update(users)
+      .set({ avatarUrl: newPath, updatedAt: new Date() })
+      .where(eq(users.id, appUser.id));
+
+    // Clean up previous owned avatar file if one existed
+    if (previousPath && isOwnedAvatarPath(appUser.id, previousPath)) {
+      await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]).catch(() => {});
+    }
+
+    await logAudit(db, {
+      userId: appUser.id,
+      action: "avatar_updated",
+      entityType: "user",
+      entityId: appUser.id,
+      details: { mime: validation.mime, sizeBytes: bytes.length },
+    });
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard");
+    revalidatePath("/settings");
+    revalidatePath(`/members/${appUser.id}`);
+
+    return {
+      success: true,
+      message: "Profile picture updated successfully.",
+      avatarUrl: newPath,
+    };
+  } catch (err) {
+    console.error("uploadAvatarAction error:", err);
+    return { error: "Unable to update profile picture right now." };
+  }
+}
+
+/**
+ * Remove the authenticated user's own profile picture from private storage and clear users.avatarUrl.
+ */
+export async function removeAvatarAction(): Promise<ProfileActionResult> {
+  const { appUser } = await requireAuthUser();
+  const previousPath = appUser.avatarUrl;
+
+  try {
+    if (previousPath && isOwnedAvatarPath(appUser.id, previousPath)) {
+      const supabase = createAdminClient();
+      if (supabase) {
+        await supabase.storage.from(AVATAR_BUCKET).remove([previousPath]).catch(() => {});
+      }
+    }
+
+    await db
+      .update(users)
+      .set({ avatarUrl: null, updatedAt: new Date() })
+      .where(eq(users.id, appUser.id));
+
+    await logAudit(db, {
+      userId: appUser.id,
+      action: "avatar_removed",
+      entityType: "user",
+      entityId: appUser.id,
+      details: { hadPrevious: Boolean(previousPath) },
+    });
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard");
+    revalidatePath("/settings");
+    revalidatePath(`/members/${appUser.id}`);
+
+    return {
+      success: true,
+      message: "Profile picture removed.",
+      avatarUrl: null,
+    };
+  } catch (err) {
+    console.error("removeAvatarAction error:", err);
+    return { error: "Unable to remove profile picture right now." };
   }
 }
