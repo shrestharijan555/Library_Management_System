@@ -71,11 +71,13 @@ export function NotificationBell() {
       }
     }
 
-    loadNotifications();
+    // Defer initial fetch slightly so it does not compete with initial page SSR streaming
+    const initialTimer = setTimeout(loadNotifications, 400);
     const interval = setInterval(loadNotifications, 30000);
 
     return () => {
       mounted = false;
+      clearTimeout(initialTimer);
       clearInterval(interval);
     };
   }, []);

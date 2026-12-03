@@ -7,7 +7,7 @@ export const bookCopies = pgTable("book_copies", {
   bookId: uuid("book_id")
     .references(() => books.id, { onDelete: "cascade" })
     .notNull(),
-  barcode: varchar("barcode", { length: 100 }).unique().notNull(),
+  barcode: varchar("barcode", { length: 100 }).unique(),
   shelfLocation: varchar("shelf_location", { length: 100 }).notNull(),
   status: copyStatusEnum("status").default("available").notNull(),
   conditionNotes: text("condition_notes"),

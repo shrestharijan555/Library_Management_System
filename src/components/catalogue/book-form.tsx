@@ -530,14 +530,13 @@ export function BookForm({
                   htmlFor="isbn"
                   className="text-xs font-semibold text-zinc-900"
                 >
-                  ISBN-10 / ISBN-13 <span className="text-red-500">*</span>
+                  ISBN-10 / ISBN-13 <span className="text-zinc-400 font-normal">(Optional)</span>
                 </label>
                 <Input
                   id="isbn"
                   name="isbn"
                   defaultValue={initialData?.isbn || ""}
-                  placeholder="978-0262033848"
-                  required
+                  placeholder="Optional — e.g. 978-0262033848"
                   disabled={isPending}
                   aria-describedby={
                     state?.fieldErrors?.isbn ? "isbn-error" : undefined
@@ -601,7 +600,7 @@ export function BookForm({
                   Initial Copies Inventory
                 </CardTitle>
                 <CardDescription>
-                  Automatically generate barcodes and physical copy items
+                  Each physical copy gets a unique internal Copy ID. Barcodes are optional.
                 </CardDescription>
               </CardHeader>
 

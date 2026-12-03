@@ -145,17 +145,21 @@ export async function createBookAction(
 
   const data = validation.data;
 
-  // Verify unique ISBN
-  const existingIsbn = await db.query.books.findFirst({
-    where: eq(books.isbn, data.isbn),
-  });
+  const cleanIsbn = data.isbn?.trim() || null;
 
-  if (existingIsbn) {
-    return {
-      fieldErrors: {
-        isbn: ["This ISBN is already registered for another book in the catalogue."],
-      },
-    };
+  // Verify unique ISBN if provided
+  if (cleanIsbn) {
+    const existingIsbn = await db.query.books.findFirst({
+      where: eq(books.isbn, cleanIsbn),
+    });
+
+    if (existingIsbn) {
+      return {
+        fieldErrors: {
+          isbn: ["This ISBN is already registered for another book in the catalogue."],
+        },
+      };
+    }
   }
 
   let createdBookId: string;
@@ -169,7 +173,7 @@ export async function createBookAction(
       .values({
         title: data.title,
         subtitle: data.subtitle || null,
-        isbn: data.isbn,
+        isbn: cleanIsbn,
         description: data.description || null,
         coverImageUrl: data.coverImageUrl || null,
         edition: data.edition || null,
@@ -196,17 +200,19 @@ export async function createBookAction(
       );
     }
 
-    // 3. Generate physical copies if requested
+    // 3. Generate physical copies if requested (barcodes optional; do not invent barcodes)
     if (initialCopiesCount > 0) {
-      const copyValues = Array.from({ length: initialCopiesCount }).map((_, index) => {
-        const uniqueSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-        return {
-          bookId: newBook.id,
-          barcode: `BC-${data.isbn.replace(/[^A-Z0-9]/g, "")}-${index + 1}-${uniqueSuffix}`,
-          shelfLocation: data.shelfLocation || "General Stacks",
-          status: "available" as const,
-        };
-      });
+      const rawBarcodes = formData
+        .getAll("copyBarcodes")
+        .map((b) => b.toString().trim())
+        .filter(Boolean);
+
+      const copyValues = Array.from({ length: initialCopiesCount }).map((_, index) => ({
+        bookId: newBook.id,
+        barcode: rawBarcodes[index] || null,
+        shelfLocation: data.shelfLocation || "General Stacks",
+        status: "available" as const,
+      }));
 
       await db.insert(bookCopies).values(copyValues);
     }
@@ -351,17 +357,21 @@ export async function updateBookAction(
 
   const data = validation.data;
 
-  // Check unique ISBN on other books
-  const isbnConflict = await db.query.books.findFirst({
-    where: and(eq(books.isbn, data.isbn), ne(books.id, bookId)),
-  });
+  const cleanIsbn = data.isbn?.trim() || null;
 
-  if (isbnConflict) {
-    return {
-      fieldErrors: {
-        isbn: ["This ISBN is already assigned to another book."],
-      },
-    };
+  // Check unique ISBN on other books if provided
+  if (cleanIsbn) {
+    const isbnConflict = await db.query.books.findFirst({
+      where: and(eq(books.isbn, cleanIsbn), ne(books.id, bookId)),
+    });
+
+    if (isbnConflict) {
+      return {
+        fieldErrors: {
+          isbn: ["This ISBN is already assigned to another book."],
+        },
+      };
+    }
   }
 
   try {
@@ -371,7 +381,7 @@ export async function updateBookAction(
       .set({
         title: data.title,
         subtitle: data.subtitle || null,
-        isbn: data.isbn,
+        isbn: cleanIsbn,
         description: data.description || null,
         coverImageUrl: data.coverImageUrl || null,
         edition: data.edition || null,

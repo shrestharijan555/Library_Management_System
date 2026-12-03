@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { PayFineDialog } from "@/components/fines/pay-fine-dialog";
 import { WaiveFineDialog } from "@/components/fines/waive-fine-dialog";
 import { CreateFineDialog } from "@/components/fines/create-fine-dialog";
+import { formatCurrency } from "@/lib/utils";
 
 export interface FineRecordItem {
   id: string;
@@ -92,37 +93,37 @@ export function FinesManagementTable({
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border border-rose-200 dark:border-rose-900/50 bg-rose-50/20 dark:bg-rose-950/20">
+        <Card className="border border-zinc-300 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-900/40">
           <CardContent className="p-5">
             <span className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
               Total Outstanding Unpaid
             </span>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
-              ${(totalUnpaidCents / 100).toFixed(2)}
+            <div className="text-2xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
+              {formatCurrency(totalUnpaidCents)}
             </div>
             <p className="text-[11px] text-zinc-500 mt-1">{unpaidCount} unpaid fine tickets</p>
           </CardContent>
         </Card>
 
-        <Card className="border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/20 dark:bg-emerald-950/20">
+        <Card className="border border-zinc-200 dark:border-zinc-800">
           <CardContent className="p-5">
             <span className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
               Total Collected
             </span>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-              ${(totalPaidCents / 100).toFixed(2)}
+            <div className="text-2xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
+              {formatCurrency(totalPaidCents)}
             </div>
             <p className="text-[11px] text-zinc-500 mt-1">Cleared fine revenue</p>
           </CardContent>
         </Card>
 
-        <Card className="border border-sky-200 dark:border-sky-900/50 bg-sky-50/20 dark:bg-sky-950/20">
+        <Card className="border border-zinc-200 dark:border-zinc-800">
           <CardContent className="p-5">
             <span className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
               Total Waived
             </span>
-            <div className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
-              ${(totalWaivedCents / 100).toFixed(2)}
+            <div className="text-2xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
+              {formatCurrency(totalWaivedCents)}
             </div>
             <p className="text-[11px] text-zinc-500 mt-1">Administrative waivers</p>
           </CardContent>
@@ -216,7 +217,7 @@ export function FinesManagementTable({
                     </td>
 
                     <td className="p-3.5 font-bold font-mono text-zinc-900 dark:text-zinc-100">
-                      ${(fine.amountCents / 100).toFixed(2)}
+                      {formatCurrency(fine.amountCents)}
                     </td>
 
                     <td className="p-3.5">

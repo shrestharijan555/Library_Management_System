@@ -37,7 +37,7 @@ import { DEMO_ACCOUNTS } from "../src/config/demo-accounts";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../src/db/schema";
-import { books, bookCopies, loans, users, fines, reservations, auditLogs, categories, authors, publishers, bookAuthors, notifications, systemSettings } from "../src/db/schema";
+import { books, bookCopies, loans, users, fines, reservations, auditLogs, categories, authors, publishers, bookAuthors, notifications, systemSettings, reservationStatusEnum } from "../src/db/schema";
 import { sql, eq, and, isNull, isNotNull, count as drizzleCount } from "drizzle-orm";
 
 const conn = process.env.DATABASE_URL || "";
@@ -291,6 +291,14 @@ async function runQA() {
   assert(S3, "memberLookup: empty rejected", !memberLookupSchema.safeParse({ memberCode: "" }).success);
   assert(S3, "memberLookup: > 50 chars rejected", !memberLookupSchema.safeParse({ memberCode: "X".repeat(51) }).success);
 
+  // --- reservation lifecycle statuses ---
+  assert(S3, "reservationStatusEnum has exactly 5 values", reservationStatusEnum.enumValues.length === 5);
+  assert(S3, "reservationStatusEnum includes pending", reservationStatusEnum.enumValues.includes("pending"));
+  assert(S3, "reservationStatusEnum includes ready_for_pickup", reservationStatusEnum.enumValues.includes("ready_for_pickup"));
+  assert(S3, "reservationStatusEnum includes fulfilled", reservationStatusEnum.enumValues.includes("fulfilled"));
+  assert(S3, "reservationStatusEnum includes cancelled", reservationStatusEnum.enumValues.includes("cancelled"));
+  assert(S3, "reservationStatusEnum includes expired", reservationStatusEnum.enumValues.includes("expired"));
+
   // ╔══════════════════════════════════════════════╗
   // ║  SUITE 4: CATALOGUE VALIDATION SCHEMAS       ║
   // ╚══════════════════════════════════════════════╝
@@ -307,6 +315,7 @@ async function runQA() {
   assert(S4, "bookForm: valid input passes", bookFormSchema.safeParse(validBookInput).success);
   assert(S4, "bookForm: missing title rejected", !bookFormSchema.safeParse({ ...validBookInput, title: "" }).success);
   assert(S4, "bookForm: title > 500 chars rejected", !bookFormSchema.safeParse({ ...validBookInput, title: "X".repeat(501) }).success);
+  assert(S4, "bookForm: empty ISBN allowed (optional)", bookFormSchema.safeParse({ ...validBookInput, isbn: "" }).success);
   assert(S4, "bookForm: short ISBN rejected", !bookFormSchema.safeParse({ ...validBookInput, isbn: "123" }).success);
   assert(S4, "bookForm: ISBN with special chars rejected", !bookFormSchema.safeParse({ ...validBookInput, isbn: "978@abc#123" }).success);
   assert(S4, "bookForm: empty authorIds rejected", !bookFormSchema.safeParse({ ...validBookInput, authorIds: [] }).success);
@@ -392,7 +401,7 @@ async function runQA() {
 
   // updateCopySchema
   assert(S6, "updateCopy: valid passes", updateCopySchema.safeParse({ copyId: VALID_UUID, bookId: VALID_UUID_2, barcode: "BC-001", shelfLocation: "A-1", status: "available" }).success);
-  assert(S6, "updateCopy: empty barcode rejected", !updateCopySchema.safeParse({ copyId: VALID_UUID, bookId: VALID_UUID_2, barcode: "", shelfLocation: "A-1", status: "available" }).success);
+  assert(S6, "updateCopy: empty barcode allowed (optional)", updateCopySchema.safeParse({ copyId: VALID_UUID, bookId: VALID_UUID_2, barcode: "", shelfLocation: "A-1", status: "available" }).success);
   assert(S6, "updateCopy: invalid status rejected", !updateCopySchema.safeParse({ copyId: VALID_UUID, bookId: VALID_UUID_2, barcode: "BC-1", shelfLocation: "A-1", status: "damaged" }).success);
 
   // updateCopyStatusSchema
@@ -414,13 +423,13 @@ async function runQA() {
   // ╚══════════════════════════════════════════════╝
   const S7 = "7. Utility Functions";
 
-  // formatCurrency
-  assert(S7, "formatCurrency: 0 cents → $0.00", formatCurrency(0) === "$0.00");
-  assert(S7, "formatCurrency: 100 cents → $1.00", formatCurrency(100) === "$1.00");
-  assert(S7, "formatCurrency: 5000 cents → $50.00", formatCurrency(5000) === "$50.00");
-  assert(S7, "formatCurrency: 50 cents → $0.50", formatCurrency(50) === "$0.50");
-  assert(S7, "formatCurrency: 1 cent → $0.01", formatCurrency(1) === "$0.01");
-  assert(S7, "formatCurrency: large amount (999999) → $9,999.99", formatCurrency(999999) === "$9,999.99");
+  // formatCurrency (NPR default)
+  assert(S7, "formatCurrency: 0 cents → रु 0.00", formatCurrency(0) === "रु 0.00");
+  assert(S7, "formatCurrency: 100 cents → रु 1.00", formatCurrency(100) === "रु 1.00");
+  assert(S7, "formatCurrency: 5000 cents → रु 50.00", formatCurrency(5000) === "रु 50.00");
+  assert(S7, "formatCurrency: 50 cents → रु 0.50", formatCurrency(50) === "रु 0.50");
+  assert(S7, "formatCurrency: 1 cent → रु 0.01", formatCurrency(1) === "रु 0.01");
+  assert(S7, "formatCurrency: large amount (999999) → रु 9,999.99", formatCurrency(999999) === "रु 9,999.99");
 
   // formatDate
   assert(S7, "formatDate: null → 'N/A'", formatDate(null) === "N/A");
@@ -476,7 +485,7 @@ async function runQA() {
   assert(S8, "Circulation restricted to admin+librarian", Boolean(circulationNav?.roles?.includes("admin") && circulationNav?.roles?.includes("librarian") && !circulationNav?.roles?.includes("student")));
 
   const settingsNav = MAIN_NAV_ITEMS.find(i => i.href === "/settings");
-  assert(S8, "Settings nav restricted to admin only", settingsNav?.roles?.length === 1 && settingsNav?.roles?.[0] === "admin");
+  assert(S8, "Settings nav is accessible to all authenticated roles", !settingsNav?.roles);
 
   const myLoansNav = MAIN_NAV_ITEMS.find(i => i.href === "/my-loans");
   assert(S8, "My Loans nav restricted to student+staff", Boolean(myLoansNav?.roles?.includes("student") && myLoansNav?.roles?.includes("staff") && !myLoansNav?.roles?.includes("admin")));
@@ -573,7 +582,7 @@ async function runQA() {
 
     // --- Reservation status partition check ---
     const resStatusCounts = await Promise.all(
-      (["pending", "fulfilled", "cancelled", "expired"] as const).map(async (s) => {
+      (["pending", "ready_for_pickup", "fulfilled", "cancelled", "expired"] as const).map(async (s) => {
         const [r] = await db.select({ count: sql<number>`count(*)::int` }).from(reservations).where(eq(reservations.status, s));
         return Number(r?.count ?? 0);
       })

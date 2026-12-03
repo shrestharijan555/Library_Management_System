@@ -6,6 +6,7 @@ import { ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { waiveFineAction } from "@/app/actions/fines";
+import { formatCurrency } from "@/lib/utils";
 
 interface WaiveFineDialogProps {
   fineId: string;
@@ -85,8 +86,8 @@ export function WaiveFineDialog({
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-500">Waived Amount:</span>
-                <span className="font-bold text-sky-600 font-mono">
-                  ${(amountCents / 100).toFixed(2)}
+                <span className="font-bold text-zinc-900 dark:text-zinc-100 font-mono">
+                  {formatCurrency(amountCents)}
                 </span>
               </div>
             </div>

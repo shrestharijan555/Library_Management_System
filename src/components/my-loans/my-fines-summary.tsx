@@ -5,6 +5,7 @@ import React from "react";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { formatCurrency } from "@/lib/utils";
 
 export interface MyFineItem {
   id: string;
@@ -66,14 +67,8 @@ export function MyFinesSummary({ fines }: MyFinesSummaryProps) {
               <span className="text-xs text-zinc-500 uppercase tracking-wider font-medium">
                 Total Unpaid
               </span>
-              <div
-                className={`text-2xl font-black ${
-                  unpaidTotalCents > 0
-                    ? "text-rose-600 dark:text-rose-400"
-                    : "text-emerald-600 dark:text-emerald-400"
-                }`}
-              >
-                ${(unpaidTotalCents / 100).toFixed(2)}
+              <div className="text-2xl font-black text-zinc-900 dark:text-zinc-50">
+                {formatCurrency(unpaidTotalCents)}
               </div>
             </div>
           </div>
@@ -109,7 +104,7 @@ export function MyFinesSummary({ fines }: MyFinesSummaryProps) {
                       {new Date(fine.createdAt).toLocaleDateString()}
                     </td>
                     <td className="p-3.5 font-bold font-mono">
-                      ${(fine.amountCents / 100).toFixed(2)}
+                      {formatCurrency(fine.amountCents)}
                     </td>
                     <td className="p-3.5 pr-4 text-right">
                       <Badge

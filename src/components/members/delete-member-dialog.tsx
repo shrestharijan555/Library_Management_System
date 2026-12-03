@@ -17,8 +17,8 @@ interface DeleteMemberDialogProps {
 export function DeleteMemberDialog({
   memberId,
   memberName,
-  memberCode,
-  isSelf,
+  memberCode: _memberCode,
+  isSelf: _isSelf,
   variant = "icon",
 }: DeleteMemberDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -102,7 +102,7 @@ export function DeleteMemberDialog({
                   Delete Member
                 </h3>
                 <p className="text-xs text-zinc-500 leading-relaxed">
-                  Are you sure you want to delete <strong className="text-zinc-900">{memberName}</strong>? This action cannot be undone and will remove the member's access while preserving historical records.
+                  Are you sure you want to delete <strong className="text-zinc-900">{memberName}</strong>? This action cannot be undone and will remove the member&apos;s access while preserving historical records.
                 </p>
               </div>
             </div>

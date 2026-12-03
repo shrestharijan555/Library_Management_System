@@ -29,6 +29,7 @@ export const loanStatusEnum = pgEnum("loan_status", [
 
 export const reservationStatusEnum = pgEnum("reservation_status", [
   "pending",
+  "ready_for_pickup",
   "fulfilled",
   "cancelled",
   "expired",

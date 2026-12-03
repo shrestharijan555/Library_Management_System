@@ -6,7 +6,7 @@ export const books = pgTable("books", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: varchar("title", { length: 500 }).notNull(),
   subtitle: varchar("subtitle", { length: 500 }),
-  isbn: varchar("isbn", { length: 20 }).unique().notNull(),
+  isbn: varchar("isbn", { length: 20 }).unique(),
   description: text("description"),
   coverImageUrl: text("cover_image_url"),
   edition: varchar("edition", { length: 50 }),

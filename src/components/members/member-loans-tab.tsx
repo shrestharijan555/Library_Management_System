@@ -7,7 +7,7 @@ export interface MemberLoanItem {
   id: string;
   bookId: string;
   bookTitle: string;
-  copyBarcode: string;
+  copyBarcode: string | null;
   issueDate: Date;
   dueDate: Date;
   returnDate: Date | null;

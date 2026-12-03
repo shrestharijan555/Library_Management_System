@@ -9,7 +9,7 @@ export interface MemberReservationItem {
   bookTitle: string;
   reservationDate: Date;
   expiryDate: Date | null;
-  status: "pending" | "fulfilled" | "cancelled" | "expired";
+  status: "pending" | "ready_for_pickup" | "fulfilled" | "cancelled" | "expired";
   queuePosition: number;
 }
 
@@ -25,6 +25,13 @@ export function MemberReservationsTab({ reservations }: MemberReservationsTabPro
           <Badge variant="info" className="gap-1 text-[10px]">
             <Clock className="size-3" />
             <span>Active Hold</span>
+          </Badge>
+        );
+      case "ready_for_pickup":
+        return (
+          <Badge variant="success" className="gap-1 text-[10px]">
+            <CheckCircle2 className="size-3" />
+            <span>Ready for Pickup</span>
           </Badge>
         );
       case "fulfilled":

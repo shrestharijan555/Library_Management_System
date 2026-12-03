@@ -66,6 +66,7 @@ export const bookCopiesRelations = relations(bookCopies, ({ one, many }) => ({
     references: [books.id],
   }),
   loans: many(loans),
+  reservations: many(reservations),
 }));
 
 export const loansRelations = relations(loans, ({ one, many }) => ({
@@ -94,6 +95,10 @@ export const reservationsRelations = relations(reservations, ({ one }) => ({
   book: one(books, {
     fields: [reservations.bookId],
     references: [books.id],
+  }),
+  copy: one(bookCopies, {
+    fields: [reservations.copyId],
+    references: [bookCopies.id],
   }),
   user: one(users, {
     fields: [reservations.userId],

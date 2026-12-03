@@ -6,6 +6,7 @@ import { DollarSign, Loader2, AlertCircle, CreditCard, Banknote } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { payFineAction } from "@/app/actions/fines";
+import { formatCurrency } from "@/lib/utils";
 
 interface PayFineDialogProps {
   fineId: string;
@@ -85,8 +86,8 @@ export function PayFineDialog({
               </div>
               <div className="flex justify-between pt-1 border-t border-zinc-200 dark:border-zinc-700 text-sm">
                 <span className="font-semibold text-zinc-700 dark:text-zinc-300">Amount Due:</span>
-                <span className="font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                  ${(amountCents / 100).toFixed(2)}
+                <span className="font-black text-zinc-900 dark:text-zinc-50 font-mono">
+                  {formatCurrency(amountCents)}
                 </span>
               </div>
             </div>
@@ -110,8 +111,8 @@ export function PayFineDialog({
                       onClick={() => setPaymentMethod(m.id as "cash" | "card" | "online")}
                       className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 transition-all ${
                         isSelected
-                          ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
-                          : "border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50"
+                          ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                          : "border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800"
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -134,7 +135,7 @@ export function PayFineDialog({
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+              <div className="p-3 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 {error}
               </div>
@@ -148,7 +149,7 @@ export function PayFineDialog({
             <Button
               type="submit"
               disabled={isPending}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
               {isPending ? (
                 <>
@@ -156,7 +157,7 @@ export function PayFineDialog({
                   Recording...
                 </>
               ) : (
-                `Mark as Paid ($${(amountCents / 100).toFixed(2)})`
+                `Mark as Paid (${formatCurrency(amountCents)})`
               )}
             </Button>
           </div>

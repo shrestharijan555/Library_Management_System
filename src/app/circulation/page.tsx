@@ -20,8 +20,18 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function CirculationPage() {
+export default async function CirculationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { appUser } = await requireAuthUser();
+  const resolvedParams = await searchParams;
+  const rawTab = resolvedParams?.tab;
+  const initialTab =
+    rawTab === "return" || rawTab === "loans" || rawTab === "reservations"
+      ? rawTab
+      : "issue";
 
   // Check permission for circulation desk
   if (
@@ -31,33 +41,61 @@ export default async function CirculationPage() {
     redirect("/my-loans");
   }
 
-  // 1. Fetch live loans with related books, copies, and borrowers
-  const rawLoans = await db
-    .select({
-      id: loans.id,
-      bookId: loans.bookId,
-      bookTitle: books.title,
-      bookCoverUrl: books.coverImageUrl,
-      copyId: loans.copyId,
-      barcode: bookCopies.barcode,
-      shelfLocation: bookCopies.shelfLocation,
-      userId: loans.userId,
-      borrowerName: users.fullName,
-      borrowerEmail: users.email,
-      memberCode: users.memberCode,
-      borrowerRole: users.role,
-      issueDate: loans.issueDate,
-      dueDate: loans.dueDate,
-      returnDate: loans.returnDate,
-      status: loans.status,
-      renewalCount: loans.renewalCount,
-    })
-    .from(loans)
-    .innerJoin(books, eq(loans.bookId, books.id))
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .innerJoin(users, eq(loans.userId, users.id))
-    .orderBy(desc(loans.issueDate))
-    .limit(100);
+  // 1 & 2. Fetch live loans and active reservations queue in parallel
+  const [rawLoans, rawReservations] = await Promise.all([
+    db
+      .select({
+        id: loans.id,
+        bookId: loans.bookId,
+        bookTitle: books.title,
+        bookCoverUrl: books.coverImageUrl,
+        copyId: loans.copyId,
+        barcode: bookCopies.barcode,
+        shelfLocation: bookCopies.shelfLocation,
+        userId: loans.userId,
+        borrowerName: users.fullName,
+        borrowerEmail: users.email,
+        memberCode: users.memberCode,
+        borrowerRole: users.role,
+        issueDate: loans.issueDate,
+        dueDate: loans.dueDate,
+        returnDate: loans.returnDate,
+        status: loans.status,
+        renewalCount: loans.renewalCount,
+      })
+      .from(loans)
+      .innerJoin(books, eq(loans.bookId, books.id))
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .innerJoin(users, eq(loans.userId, users.id))
+      .orderBy(desc(loans.issueDate))
+      .limit(100),
+    db
+      .select({
+        id: reservations.id,
+        bookId: reservations.bookId,
+        bookTitle: books.title,
+        bookCoverUrl: books.coverImageUrl,
+        availableCopies: books.availableCopies,
+        totalCopies: books.totalCopies,
+        copyId: reservations.copyId,
+        copyBarcode: bookCopies.barcode,
+        userId: reservations.userId,
+        userName: users.fullName,
+        userEmail: users.email,
+        memberCode: users.memberCode,
+        userRole: users.role,
+        reservationDate: reservations.reservationDate,
+        expiryDate: reservations.expiryDate,
+        queuePosition: reservations.queuePosition,
+        status: reservations.status,
+      })
+      .from(reservations)
+      .innerJoin(books, eq(reservations.bookId, books.id))
+      .innerJoin(users, eq(reservations.userId, users.id))
+      .leftJoin(bookCopies, eq(reservations.copyId, bookCopies.id))
+      .where(sql`${reservations.status} IN ('pending', 'ready_for_pickup')`)
+      .orderBy(reservations.queuePosition),
+  ]);
 
   const formattedLoans: CirculationLoanItem[] = rawLoans.map((l) => ({
     id: l.id,
@@ -79,31 +117,6 @@ export default async function CirculationPage() {
     renewalCount: l.renewalCount,
   }));
 
-  // 2. Fetch active reservations queue (pending waitlist & fulfilled ready holds)
-  const rawReservations = await db
-    .select({
-      id: reservations.id,
-      bookId: reservations.bookId,
-      bookTitle: books.title,
-      bookCoverUrl: books.coverImageUrl,
-      availableCopies: books.availableCopies,
-      totalCopies: books.totalCopies,
-      userId: reservations.userId,
-      userName: users.fullName,
-      userEmail: users.email,
-      memberCode: users.memberCode,
-      userRole: users.role,
-      reservationDate: reservations.reservationDate,
-      expiryDate: reservations.expiryDate,
-      queuePosition: reservations.queuePosition,
-      status: reservations.status,
-    })
-    .from(reservations)
-    .innerJoin(books, eq(reservations.bookId, books.id))
-    .innerJoin(users, eq(reservations.userId, users.id))
-    .where(sql`${reservations.status} IN ('pending', 'fulfilled')`)
-    .orderBy(reservations.queuePosition);
-
   const formattedReservations: ReservationQueueItem[] = rawReservations.map((r) => ({
     id: r.id,
     bookId: r.bookId,
@@ -111,6 +124,8 @@ export default async function CirculationPage() {
     bookCoverUrl: r.bookCoverUrl,
     availableCopies: r.availableCopies,
     totalCopies: r.totalCopies,
+    copyId: r.copyId,
+    copyBarcode: r.copyBarcode,
     userId: r.userId,
     userName: r.userName,
     userEmail: r.userEmail,
@@ -119,7 +134,7 @@ export default async function CirculationPage() {
     reservationDate: r.reservationDate.toISOString(),
     expiryDate: r.expiryDate ? r.expiryDate.toISOString() : null,
     queuePosition: r.queuePosition,
-    status: r.status as "pending" | "fulfilled" | "cancelled" | "expired",
+    status: r.status as "pending" | "ready_for_pickup" | "fulfilled" | "cancelled" | "expired",
   }));
 
   const activeLoansCount = formattedLoans.filter((l) => l.status === "active").length;
@@ -165,7 +180,7 @@ export default async function CirculationPage() {
       </div>
 
       {/* Tabs Container */}
-      <Tabs defaultValue="issue">
+      <Tabs key={initialTab} defaultValue={initialTab}>
         <TabsList>
           <TabsTrigger value="issue">
             <BookUp className="w-4 h-4 mr-2" />

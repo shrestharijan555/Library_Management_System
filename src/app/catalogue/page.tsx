@@ -33,7 +33,6 @@ import {
   FolderOpen,
   ChevronLeft,
   ChevronRight,
-  Library,
 } from "lucide-react";
 import { CatalogueSearch } from "@/components/catalogue/catalogue-search";
 import { CatalogueFilters } from "@/components/catalogue/catalogue-filters";
@@ -66,11 +65,18 @@ export default async function CataloguePage({
   const limit = 12;
   const offset = (page - 1) * limit;
 
-  // 1. Fetch categories for filter dropdown
-  const allCategories = await db
-    .select()
-    .from(categories)
-    .orderBy(asc(categories.name));
+  // 1. Fetch categories, publishers, and overall summary stats in parallel
+  const [allCategories, allPublishers, [summaryStats]] = await Promise.all([
+    db.select().from(categories).orderBy(asc(categories.name)),
+    db.select().from(publishers),
+    db
+      .select({
+        totalBooks: count(),
+        availableBooks: sql<number>`COUNT(*) FILTER (WHERE ${books.availableCopies} > 0)::int`,
+        totalCopies: sql<number>`COALESCE(SUM(${books.totalCopies}), 0)::int`,
+      })
+      .from(books),
+  ]);
 
   // 2. Build dynamic where filters
   const conditions = [];
@@ -130,23 +136,20 @@ export default async function CataloguePage({
       break;
   }
 
-  // 4. Query total count matching filter
-  const [totalCountResult] = await db
-    .select({ count: count() })
-    .from(books)
-    .where(whereClause);
+  // 4 & 5. Query total count and matching books in parallel
+  const [[totalCountResult], booksList] = await Promise.all([
+    db.select({ count: count() }).from(books).where(whereClause),
+    db
+      .select()
+      .from(books)
+      .where(whereClause)
+      .orderBy(orderByClause)
+      .limit(limit)
+      .offset(offset),
+  ]);
 
   const totalItems = totalCountResult?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / limit));
-
-  // 5. Query matching books
-  const booksList = await db
-    .select()
-    .from(books)
-    .where(whereClause)
-    .orderBy(orderByClause)
-    .limit(limit)
-    .offset(offset);
 
   // 6. Populate relations (category, publisher, authors)
   const bookIds = booksList.map((b) => b.id);
@@ -169,9 +172,7 @@ export default async function CataloguePage({
     }, {} as Record<string, (typeof authors)["$inferSelect"][]>);
   }
 
-  const publishersMap = (
-    await db.select().from(publishers)
-  ).reduce((acc, curr) => {
+  const publishersMap = allPublishers.reduce((acc, curr) => {
     acc[curr.id] = curr;
     return acc;
   }, {} as Record<string, (typeof publishers)["$inferSelect"]>);
@@ -188,15 +189,10 @@ export default async function CataloguePage({
     authors: bookAuthorsMap[b.id] || [],
   }));
 
-  // 7. Overall stats for summary strip
-  const [statsTotalBooks] = await db.select({ count: count() }).from(books);
-  const [statsAvailableBooks] = await db
-    .select({ count: count() })
-    .from(books)
-    .where(gt(books.availableCopies, 0));
-  const [statsTotalCopies] = await db
-    .select({ sum: sql<number>`COALESCE(SUM(${books.totalCopies}), 0)` })
-    .from(books);
+  // 7. Overall stats for summary strip (from Wave 1 aggregate)
+  const statsTotalBooks = { count: summaryStats?.totalBooks ?? 0 };
+  const statsAvailableBooks = { count: summaryStats?.availableBooks ?? 0 };
+  const statsTotalCopies = { sum: summaryStats?.totalCopies ?? 0 };
 
   const canCreateBook = hasPermission(
     appUser.role as UserRole,
@@ -225,11 +221,11 @@ export default async function CataloguePage({
               {totalItems} {totalItems === 1 ? "Title" : "Titles"} Found
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-50">
-            Book Catalogue & Holdings
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
+            Browse Books
           </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Search, filter, and manage institutional literature holdings and physical inventory.
+          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+            Search, filter, and explore library books and physical copy availability.
           </p>
         </div>
 

@@ -20,7 +20,7 @@ export interface MyLoanItem {
   bookTitle: string;
   bookCoverUrl: string | null;
   authors: string[];
-  barcode: string;
+  barcode: string | null;
   shelfLocation: string | null;
   issueDate: string;
   dueDate: string;
@@ -55,13 +55,13 @@ export function MyActiveLoans({ loans: initialLoans }: MyActiveLoansProps) {
           </div>
           <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">No Active Loans</h3>
           <p className="text-xs text-zinc-500 mt-1 max-w-sm mx-auto">
-            You currently have no books checked out from the library. Browse the catalogue to discover your next read!
+            You currently have no books checked out from the library. Browse books to discover your next read!
           </p>
           <Link
             href="/catalogue"
             className="inline-flex items-center justify-center mt-4 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-medium rounded-lg px-4 h-9 shadow-xs transition-colors dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
-            Explore Book Catalogue
+            Browse Books
           </Link>
         </Card>
       ) : (

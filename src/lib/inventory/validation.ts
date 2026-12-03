@@ -53,12 +53,13 @@ export const updateCopySchema = z.object({
   bookId: z.string().uuid("Invalid book ID"),
   barcode: z
     .string()
-    .min(1, "Barcode is required")
-    .max(100, "Barcode cannot exceed 100 characters")
-    .regex(
-      /^[A-Za-z0-9\-_.]+$/,
-      "Barcode may only contain alphanumeric characters, hyphens, dots, and underscores"
-    ),
+    .trim()
+    .refine(
+      (val) => val === "" || (val.length <= 100 && /^[A-Za-z0-9\-_.]+$/.test(val)),
+      "Barcode may only contain alphanumeric characters, hyphens, dots, and underscores (max 100 chars)"
+    )
+    .optional()
+    .or(z.literal("")),
   shelfLocation: z
     .string()
     .min(1, "Shelf location is required")

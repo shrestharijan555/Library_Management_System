@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Menu, BookOpen } from "lucide-react";
 import { UserMenu } from "./user-menu";
 import { NotificationBell } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
+import { GlobalSearch } from "./global-search";
 import type { User } from "@/types";
 import { siteConfig } from "@/config/site";
 
@@ -48,12 +50,18 @@ export function AppHeader({
         </div>
       </div>
 
-      {/* Right Area: System Name, Theme Toggle, Notifications & User Menu */}
+      {/* Right Area: Global Search, System Name, Theme Toggle, Notifications & User Menu */}
       <div className="flex items-center gap-2.5 sm:gap-3">
-        <div className="hidden items-center gap-2 border-r border-zinc-200 pr-3 text-xs text-zinc-500 xl:flex dark:border-zinc-800 dark:text-zinc-400">
-          <BookOpen className="size-3.5 text-zinc-400 dark:text-zinc-500" />
+        <GlobalSearch userRole={user.role} />
+
+        <Link
+          href="/dashboard"
+          title="Go to your dashboard"
+          className="hidden items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus:outline-none focus:ring-2 focus:ring-zinc-950 cursor-pointer xl:flex dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+        >
+          <BookOpen className="size-3.5 text-zinc-500 dark:text-zinc-400" />
           <span>{siteConfig.name}</span>
-        </div>
+        </Link>
 
         {/* Theme Toggle (Light / Dark Mode) */}
         <ThemeToggle />

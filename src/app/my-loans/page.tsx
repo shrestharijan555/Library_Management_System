@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { desc, eq, and, sql } from "drizzle-orm";
+import { desc, eq, and, sql, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { loans, bookCopies, books, reservations, fines, authors, bookAuthors } from "@/db/schema";
 import { requireAuthUser } from "@/lib/auth/session";
@@ -9,7 +9,8 @@ import { MyReservations, MyReservationItem } from "@/components/my-loans/my-rese
 import { MyHistory, MyHistoryItem } from "@/components/my-loans/my-history";
 import { MyFinesSummary, MyFineItem } from "@/components/my-loans/my-fines-summary";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { BookOpen, ListOrdered, History, DollarSign } from "lucide-react";
+import { BookOpen, ListOrdered, History, Receipt } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "My Loans & Library Portal | EduLibrary",
@@ -25,46 +26,113 @@ export default async function MyLoansPage() {
   const userRole = appUser.role as keyof typeof DEFAULT_LIBRARY_POLICIES;
   const policy = DEFAULT_LIBRARY_POLICIES[userRole] ?? DEFAULT_LIBRARY_POLICIES.student;
 
-  // 1. Fetch active loans
-  const activeLoansRaw = await db
-    .select({
-      id: loans.id,
-      bookId: loans.bookId,
-      bookTitle: books.title,
-      bookCoverUrl: books.coverImageUrl,
-      barcode: bookCopies.barcode,
-      shelfLocation: bookCopies.shelfLocation,
-      issueDate: loans.issueDate,
-      dueDate: loans.dueDate,
-      renewalCount: loans.renewalCount,
-      status: loans.status,
-    })
-    .from(loans)
-    .innerJoin(books, eq(loans.bookId, books.id))
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .where(and(eq(loans.userId, userId), eq(loans.status, "active")))
-    .orderBy(loans.dueDate);
+  // 1-4. Fetch active loans, reservations, history, and fines in parallel
+  const [activeLoansRaw, reservationsRaw, historyRaw, finesRaw] = await Promise.all([
+    db
+      .select({
+        id: loans.id,
+        bookId: loans.bookId,
+        bookTitle: books.title,
+        bookCoverUrl: books.coverImageUrl,
+        barcode: bookCopies.barcode,
+        shelfLocation: bookCopies.shelfLocation,
+        issueDate: loans.issueDate,
+        dueDate: loans.dueDate,
+        renewalCount: loans.renewalCount,
+        status: loans.status,
+      })
+      .from(loans)
+      .innerJoin(books, eq(loans.bookId, books.id))
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .where(and(eq(loans.userId, userId), eq(loans.status, "active")))
+      .orderBy(loans.dueDate),
+    db
+      .select({
+        id: reservations.id,
+        bookId: reservations.bookId,
+        bookTitle: books.title,
+        bookCoverUrl: books.coverImageUrl,
+        reservationDate: reservations.reservationDate,
+        expiryDate: reservations.expiryDate,
+        queuePosition: reservations.queuePosition,
+        status: reservations.status,
+      })
+      .from(reservations)
+      .innerJoin(books, eq(reservations.bookId, books.id))
+      .where(
+        and(
+          eq(reservations.userId, userId),
+          sql`${reservations.status} IN ('pending', 'ready_for_pickup')`
+        )
+      )
+      .orderBy(reservations.reservationDate),
+    db
+      .select({
+        id: loans.id,
+        bookId: loans.bookId,
+        bookTitle: books.title,
+        bookCoverUrl: books.coverImageUrl,
+        barcode: bookCopies.barcode,
+        issueDate: loans.issueDate,
+        returnDate: loans.returnDate,
+        renewals: loans.renewalCount,
+      })
+      .from(loans)
+      .innerJoin(books, eq(loans.bookId, books.id))
+      .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
+      .where(and(eq(loans.userId, userId), eq(loans.status, "returned")))
+      .orderBy(desc(loans.returnDate))
+      .limit(50),
+    db
+      .select({
+        id: fines.id,
+        amountCents: fines.amountCents,
+        status: fines.status,
+        reason: fines.reason,
+        createdAt: fines.createdAt,
+        paidAt: fines.paidAt,
+      })
+      .from(fines)
+      .where(eq(fines.userId, userId))
+      .orderBy(desc(fines.createdAt)),
+  ]);
 
-  // Collect authors for active loans
-  const activeLoanItems: MyLoanItem[] = [];
-  for (const l of activeLoansRaw) {
-    const bookAuthorsList = await db
-      .select({ name: authors.name })
+  // Single batched author lookup across active loans, reservations, and history (eliminates N+1)
+  const allBookIds = Array.from(
+    new Set([
+      ...activeLoansRaw.map((l) => l.bookId),
+      ...reservationsRaw.map((r) => r.bookId),
+      ...historyRaw.map((h) => h.bookId),
+    ])
+  );
+
+  const authorsByBook = new Map<string, string[]>();
+  if (allBookIds.length > 0) {
+    const authorRows = await db
+      .select({ bookId: bookAuthors.bookId, name: authors.name })
       .from(bookAuthors)
       .innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-      .where(eq(bookAuthors.bookId, l.bookId));
+      .where(inArray(bookAuthors.bookId, allBookIds));
 
-    const now = new Date();
+    for (const row of authorRows) {
+      const list = authorsByBook.get(row.bookId) ?? [];
+      list.push(row.name);
+      authorsByBook.set(row.bookId, list);
+    }
+  }
+
+  const now = new Date();
+  const activeLoanItems: MyLoanItem[] = activeLoansRaw.map((l) => {
     const due = new Date(l.dueDate);
     const diffMs = due.getTime() - now.getTime();
     const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
-    activeLoanItems.push({
+    return {
       id: l.id,
       bookId: l.bookId,
       bookTitle: l.bookTitle,
       bookCoverUrl: l.bookCoverUrl,
-      authors: bookAuthorsList.map((a) => a.name),
+      authors: authorsByBook.get(l.bookId) ?? [],
       barcode: l.barcode,
       shelfLocation: l.shelfLocation,
       issueDate: l.issueDate.toISOString(),
@@ -73,105 +141,32 @@ export default async function MyLoansPage() {
       maxRenewals: policy.maxRenewals,
       isOverdue: daysRemaining < 0,
       daysRemaining,
-    });
-  }
+    };
+  });
 
-  // 2. Fetch reservations (both pending in queue and fulfilled ready for pickup)
-  const reservationsRaw = await db
-    .select({
-      id: reservations.id,
-      bookId: reservations.bookId,
-      bookTitle: books.title,
-      bookCoverUrl: books.coverImageUrl,
-      reservationDate: reservations.reservationDate,
-      expiryDate: reservations.expiryDate,
-      queuePosition: reservations.queuePosition,
-      status: reservations.status,
-    })
-    .from(reservations)
-    .innerJoin(books, eq(reservations.bookId, books.id))
-    .where(
-      and(
-        eq(reservations.userId, userId),
-        sql`${reservations.status} IN ('pending', 'fulfilled')`
-      )
-    )
-    .orderBy(reservations.reservationDate);
+  const reservationItems: MyReservationItem[] = reservationsRaw.map((r) => ({
+    id: r.id,
+    bookId: r.bookId,
+    bookTitle: r.bookTitle,
+    bookCoverUrl: r.bookCoverUrl,
+    authors: authorsByBook.get(r.bookId) ?? [],
+    reservationDate: r.reservationDate.toISOString(),
+    expiryDate: r.expiryDate ? r.expiryDate.toISOString() : null,
+    queuePosition: r.queuePosition,
+    status: r.status as "pending" | "ready_for_pickup" | "fulfilled" | "cancelled" | "expired",
+  }));
 
-  const reservationItems: MyReservationItem[] = [];
-  for (const r of reservationsRaw) {
-    const bookAuthorsList = await db
-      .select({ name: authors.name })
-      .from(bookAuthors)
-      .innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-      .where(eq(bookAuthors.bookId, r.bookId));
-
-    reservationItems.push({
-      id: r.id,
-      bookId: r.bookId,
-      bookTitle: r.bookTitle,
-      bookCoverUrl: r.bookCoverUrl,
-      authors: bookAuthorsList.map((a) => a.name),
-      reservationDate: r.reservationDate.toISOString(),
-      expiryDate: r.expiryDate ? r.expiryDate.toISOString() : null,
-      queuePosition: r.queuePosition,
-      status: r.status as "pending" | "fulfilled" | "cancelled" | "expired",
-    });
-  }
-
-  // 3. Fetch borrowing history (returned loans)
-  const historyRaw = await db
-    .select({
-      id: loans.id,
-      bookId: loans.bookId,
-      bookTitle: books.title,
-      bookCoverUrl: books.coverImageUrl,
-      barcode: bookCopies.barcode,
-      issueDate: loans.issueDate,
-      returnDate: loans.returnDate,
-      renewals: loans.renewalCount,
-    })
-    .from(loans)
-    .innerJoin(books, eq(loans.bookId, books.id))
-    .innerJoin(bookCopies, eq(loans.copyId, bookCopies.id))
-    .where(and(eq(loans.userId, userId), eq(loans.status, "returned")))
-    .orderBy(desc(loans.returnDate))
-    .limit(50);
-
-  const historyItems: MyHistoryItem[] = [];
-  for (const h of historyRaw) {
-    const bookAuthorsList = await db
-      .select({ name: authors.name })
-      .from(bookAuthors)
-      .innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-      .where(eq(bookAuthors.bookId, h.bookId));
-
-    historyItems.push({
-      id: h.id,
-      bookId: h.bookId,
-      bookTitle: h.bookTitle,
-      bookCoverUrl: h.bookCoverUrl,
-      authors: bookAuthorsList.map((a) => a.name),
-      barcode: h.barcode,
-      issueDate: h.issueDate.toISOString(),
-      returnDate: h.returnDate ? h.returnDate.toISOString() : new Date().toISOString(),
-      renewals: h.renewals,
-    });
-  }
-
-  // 4. Fetch fines
-  const finesRaw = await db
-    .select({
-      id: fines.id,
-      amountCents: fines.amountCents,
-      status: fines.status,
-      reason: fines.reason,
-      createdAt: fines.createdAt,
-      paidAt: fines.paidAt,
-    })
-    .from(fines)
-    .where(eq(fines.userId, userId))
-    .orderBy(desc(fines.createdAt));
+  const historyItems: MyHistoryItem[] = historyRaw.map((h) => ({
+    id: h.id,
+    bookId: h.bookId,
+    bookTitle: h.bookTitle,
+    bookCoverUrl: h.bookCoverUrl,
+    authors: authorsByBook.get(h.bookId) ?? [],
+    barcode: h.barcode,
+    issueDate: h.issueDate.toISOString(),
+    returnDate: h.returnDate ? h.returnDate.toISOString() : now.toISOString(),
+    renewals: h.renewals,
+  }));
 
   const fineItems: MyFineItem[] = finesRaw.map((f) => ({
     id: f.id,
@@ -212,10 +207,10 @@ export default async function MyLoansPage() {
           </div>
 
           {totalUnpaidFines > 0 && (
-            <div className="px-4 py-2 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs">
-              <span className="text-zinc-500 dark:text-zinc-400">Due Fines:</span>{" "}
-              <strong className="font-semibold text-rose-700 dark:text-rose-300">
-                ${(totalUnpaidFines / 100).toFixed(2)}
+            <div className="px-4 py-2 rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border border-zinc-900 dark:border-zinc-100 text-xs">
+              <span className="opacity-80">Due Fines:</span>{" "}
+              <strong className="font-semibold">
+                {formatCurrency(totalUnpaidFines)}
               </strong>
             </div>
           )}
@@ -238,7 +233,7 @@ export default async function MyLoansPage() {
             History ({historyItems.length})
           </TabsTrigger>
           <TabsTrigger value="fines">
-            <DollarSign className="w-4 h-4 mr-2" />
+            <Receipt className="w-4 h-4 mr-2" />
             Dues & Fines ({fineItems.length})
           </TabsTrigger>
         </TabsList>

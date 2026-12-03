@@ -27,7 +27,7 @@ export interface MyReservationItem {
   reservationDate: string;
   expiryDate?: string | null;
   queuePosition: number;
-  status: "pending" | "fulfilled" | "cancelled" | "expired";
+  status: "pending" | "ready_for_pickup" | "fulfilled" | "cancelled" | "expired";
 }
 
 interface MyReservationsProps {
@@ -95,7 +95,7 @@ export function MyReservations({ reservations: initial }: MyReservationsProps) {
             <Card
               key={res.id}
               className={`border overflow-hidden ${
-                res.status === "fulfilled"
+                res.status === "ready_for_pickup"
                   ? "border-emerald-300 dark:border-emerald-800 bg-emerald-50/20 dark:bg-emerald-950/20"
                   : "border-zinc-200 dark:border-zinc-800"
               }`}
@@ -123,10 +123,14 @@ export function MyReservations({ reservations: initial }: MyReservationsProps) {
                         {res.bookTitle}
                       </Link>
                       <Badge
-                        variant={res.status === "fulfilled" ? "success" : "warning"}
+                        variant={res.status === "ready_for_pickup" ? "success" : "warning"}
                         className="capitalize text-[10px]"
                       >
-                        {res.status === "fulfilled" ? "Ready for Pickup" : res.status}
+                        {res.status === "ready_for_pickup"
+                          ? "Ready for Pickup"
+                          : res.status === "pending"
+                          ? "In Queue"
+                          : res.status}
                       </Badge>
                     </div>
                     <p className="text-xs text-zinc-500 truncate mt-0.5">
@@ -134,7 +138,7 @@ export function MyReservations({ reservations: initial }: MyReservationsProps) {
                     </p>
                   </div>
 
-                  {res.status === "fulfilled" ? (
+                  {res.status === "ready_for_pickup" ? (
                     <div className="p-2 rounded-lg bg-emerald-100/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 text-xs flex items-center gap-1.5 my-1">
                       <BookmarkCheck className="w-4 h-4 shrink-0 text-emerald-600" />
                       <div className="min-w-0">

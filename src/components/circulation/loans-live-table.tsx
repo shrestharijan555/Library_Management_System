@@ -29,7 +29,7 @@ export interface CirculationLoanItem {
   bookTitle: string;
   bookCoverUrl: string | null;
   copyId: string;
-  barcode: string;
+  barcode: string | null;
   shelfLocation: string | null;
   userId: string;
   borrowerName: string;
@@ -66,7 +66,7 @@ export function LoansLiveTable({ initialLoans }: LoansLiveTableProps) {
       item.bookTitle.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.borrowerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.memberCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.barcode.toLowerCase().includes(searchQuery.toLowerCase());
+      (item.barcode?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
 
     if (!matchesSearch) return false;
 
@@ -357,7 +357,7 @@ export function LoansLiveTable({ initialLoans }: LoansLiveTableProps) {
           onClose={() => setLostTarget(null)}
           loanId={lostTarget.id}
           bookTitle={lostTarget.bookTitle}
-          barcode={lostTarget.barcode}
+          barcode={lostTarget.barcode || lostTarget.copyId.slice(0, 8)}
           borrowerName={lostTarget.borrowerName}
           onSuccess={() => {
             setActionMessage({ text: "Book copy marked as lost and fine assessed.", type: "success" });

@@ -91,7 +91,7 @@ export function calculateOverdueFine(
 
   let formattedNotice = "";
   if (fineCents > 0) {
-    formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (${gracePeriodDays}d grace period applied). Fine assessed: $${(fineCents / 100).toFixed(2)}.`;
+    formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (${gracePeriodDays}d grace period applied). Fine assessed: रु ${(fineCents / 100).toFixed(2)}.`;
   } else if (daysOverdue > 0 && daysOverdue <= gracePeriodDays) {
     formattedNotice = `Overdue by ${daysOverdue} day${daysOverdue > 1 ? "s" : ""} (Within ${gracePeriodDays}-day grace period, no fine charged).`;
   }

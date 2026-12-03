@@ -9,13 +9,22 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Format currency amounts stored in cents/integer units.
+ * Format currency amounts stored in paisa/cents (integer units).
+ * Defaults to Nepalese Rupees (रु).
  */
-export function formatCurrency(amountCents: number, currency = "USD"): string {
+export function formatCurrency(amountCents: number, currency = "NPR"): string {
+  const value = amountCents / 100;
+  if (currency === "NPR") {
+    const formatted = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+    return `रु ${formatted}`;
+  }
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-  }).format(amountCents / 100);
+  }).format(value);
 }
 
 /**

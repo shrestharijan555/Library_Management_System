@@ -58,12 +58,12 @@ export function MemberFinesTab({ fines }: MemberFinesTabProps) {
         </div>
 
         {unpaidTotalCents > 0 ? (
-          <div className="flex items-center gap-1.5 text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-md">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-white bg-zinc-900 border border-zinc-900 px-2.5 py-1 rounded-md dark:bg-zinc-100 dark:text-zinc-900">
             <span>Outstanding Balance:</span>
-            <span>${(unpaidTotalCents / 100).toFixed(2)}</span>
+            <span>रु {(unpaidTotalCents / 100).toFixed(2)}</span>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-700 bg-zinc-100 border border-zinc-200 px-2.5 py-1 rounded-md dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
             <CheckCircle2 className="size-3.5" />
             <span>Zero Outstanding Dues</span>
           </div>
@@ -96,7 +96,7 @@ export function MemberFinesTab({ fines }: MemberFinesTabProps) {
                     {fine.reason}
                   </td>
                   <td className="px-3 py-2.5 font-mono font-bold text-zinc-900">
-                    ${(fine.amountCents / 100).toFixed(2)}
+                    रु {(fine.amountCents / 100).toFixed(2)}
                   </td>
                   <td className="px-3 py-2.5 text-zinc-500 whitespace-nowrap">
                     {fine.paidAt ? new Date(fine.paidAt).toLocaleDateString() : "—"}

@@ -62,11 +62,10 @@ export function GeneralSettingsForm({ initialData }: GeneralSettingsFormProps) {
         <CardContent className="space-y-4">
           {message && (
             <div
-              className={`p-3.5 rounded-xl text-sm flex items-center gap-2 animate-in fade-in ${
-                message.type === "success"
-                  ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300"
-                  : "bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-300"
-              }`}
+              className={`p-3.5 rounded-xl text-sm flex items-center gap-2 animate-in fade-in ${message.type === "success"
+                ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 dark:text-emerald-300"
+                : "bg-rose-500/10 border border-rose-500/30 text-rose-900 dark:text-rose-300"
+                }`}
             >
               {message.type === "success" ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

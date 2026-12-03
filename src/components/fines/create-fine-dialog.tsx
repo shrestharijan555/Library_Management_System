@@ -84,11 +84,11 @@ export function CreateFineDialog({ isOpen, onClose, onSuccess }: CreateFineDialo
 
               <div className="space-y-1">
                 <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                  Fine Amount (USD) *
+                  Fine Amount (NPR / रु) *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 font-bold">
-                    $
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-xs">
+                    रु
                   </span>
                   <Input
                     type="number"

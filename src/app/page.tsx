@@ -6,8 +6,6 @@ import {
   ArrowRightLeft,
   BookMarked,
   ShieldCheck,
-  CheckCircle2,
-  Clock,
   Sparkles,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
@@ -19,7 +17,7 @@ export default function Home() {
   const coreFeatures = [
     {
       icon: Library,
-      title: "Comprehensive Catalogue",
+      title: "Browse Books",
       description:
         "Instant title search, detailed bibliographic records, ISBN indexing, and real-time physical copy availability tracking.",
     },
@@ -58,7 +56,7 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <Link href="/catalogue">
               <Button variant="ghost" size="sm">
-                Browse Catalogue
+                Browse Books
               </Button>
             </Link>
             <Link href="/login">

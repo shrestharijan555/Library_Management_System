@@ -55,13 +55,18 @@ export interface InventoryActionResult {
  * Recalculates and updates `totalCopies` and `availableCopies` on the books table
  * to ensure 100% data consistency.
  */
-export async function syncBookCopyCounters(bookId: string): Promise<void> {
-  const [totalRes] = await db
+type DbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export async function syncBookCopyCounters(
+  bookId: string,
+  executor: DbExecutor = db
+): Promise<void> {
+  const [totalRes] = await executor
     .select({ count: count() })
     .from(bookCopies)
     .where(eq(bookCopies.bookId, bookId));
 
-  const [availableRes] = await db
+  const [availableRes] = await executor
     .select({ count: count() })
     .from(bookCopies)
     .where(
@@ -74,7 +79,7 @@ export async function syncBookCopyCounters(bookId: string): Promise<void> {
   const total = totalRes?.count ?? 0;
   const available = availableRes?.count ?? 0;
 
-  await db
+  await executor
     .update(books)
     .set({
       totalCopies: total,
@@ -82,24 +87,6 @@ export async function syncBookCopyCounters(bookId: string): Promise<void> {
       updatedAt: new Date(),
     })
     .where(eq(books.id, bookId));
-}
-
-/**
- * Generates a collision-resistant unique barcode for a book copy.
- */
-async function generateUniqueBarcode(isbn: string, index: number): Promise<string> {
-  const cleanIsbn = isbn.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const candidate = `BC-${cleanIsbn}-${index}-${randomSuffix}`;
-    const existing = await db.query.bookCopies.findFirst({
-      where: eq(bookCopies.barcode, candidate),
-    });
-    if (!existing) {
-      return candidate;
-    }
-  }
-  return `BC-${cleanIsbn}-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 }
 
 /**
@@ -164,24 +151,12 @@ export async function addBookCopiesAction(
     }
   }
 
-  // 3. Count existing copies to determine barcode indices
-  const [existingCopiesCountRes] = await db
-    .select({ count: count() })
-    .from(bookCopies)
-    .where(eq(bookCopies.bookId, bookId));
-
-  const baseIndex = (existingCopiesCountRes?.count ?? 0) + 1;
-
   try {
     const newCopyRows = [];
 
     for (let i = 0; i < quantity; i++) {
-      let barcode: string;
-      if (quantity === 1 && customBarcode && customBarcode.length > 0) {
-        barcode = customBarcode;
-      } else {
-        barcode = await generateUniqueBarcode(book.isbn, baseIndex + i);
-      }
+      const barcode: string | null =
+        quantity === 1 && customBarcode && customBarcode.length > 0 ? customBarcode : null;
 
       newCopyRows.push({
         bookId,
@@ -276,16 +251,18 @@ export async function updateBookCopyAction(
     return { error: "Copy record was not found." };
   }
 
-  // 2. Check barcode conflict with other copies
-  if (barcode !== existingCopy.barcode) {
+  const cleanBarcode = barcode?.trim() || null;
+
+  // 2. Check barcode conflict with other copies if provided
+  if (cleanBarcode && cleanBarcode !== existingCopy.barcode) {
     const barcodeConflict = await db.query.bookCopies.findFirst({
-      where: and(eq(bookCopies.barcode, barcode), ne(bookCopies.id, copyId)),
+      where: and(eq(bookCopies.barcode, cleanBarcode), ne(bookCopies.id, copyId)),
     });
 
     if (barcodeConflict) {
       return {
         fieldErrors: {
-          barcode: [`Barcode "${barcode}" is already assigned to another physical copy.`],
+          barcode: [`Barcode "${cleanBarcode}" is already assigned to another physical copy.`],
         },
       };
     }
@@ -311,7 +288,7 @@ export async function updateBookCopyAction(
     await db
       .update(bookCopies)
       .set({
-        barcode,
+        barcode: cleanBarcode,
         shelfLocation,
         conditionNotes: conditionNotes || null,
         status: newStatus as CopyStatus,

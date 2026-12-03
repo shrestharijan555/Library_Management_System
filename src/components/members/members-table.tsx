@@ -31,6 +31,18 @@ interface MembersTableProps {
   canEdit: boolean;
 }
 
+function formatDate(dateValue: Date | string | number | null | undefined): string {
+  if (!dateValue) return "—";
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function MembersTable({ members, currentUser, canEdit }: MembersTableProps) {
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
@@ -174,18 +186,18 @@ export function MembersTable({ members, currentUser, canEdit }: MembersTableProp
                   {/* Fines */}
                   <td className="px-3 py-3.5 text-center">
                     {member.unpaidFinesCents > 0 ? (
-                      <span className="inline-flex items-center gap-1 font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded text-[11px] dark:bg-rose-950/40 dark:border-rose-900/60 dark:text-rose-300">
+                      <span className="inline-flex items-center gap-1 font-bold text-zinc-900 bg-zinc-200 border border-zinc-300 px-2 py-0.5 rounded text-[11px] dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100">
                         <Receipt className="size-3" />
-                        <span>${(member.unpaidFinesCents / 100).toFixed(2)}</span>
+                        <span>रु {(member.unpaidFinesCents / 100).toFixed(2)}</span>
                       </span>
                     ) : (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-medium text-[11px]">$0.00</span>
+                      <span className="text-zinc-500 dark:text-zinc-400 font-medium text-[11px]">रु 0.00</span>
                     )}
                   </td>
 
                   {/* Joined Date */}
                   <td className="px-3 py-3.5 text-zinc-500 dark:text-zinc-400 whitespace-nowrap text-[11px]">
-                    {new Date(member.createdAt).toLocaleDateString()}
+                    {formatDate(member.createdAt)}
                   </td>
 
                   {/* Actions */}

@@ -26,10 +26,10 @@ export default function CatalogueError({
           </div>
           <div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
-              Unable to Load Catalogue
+              Unable to Load Books
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              Could not retrieve the book catalogue collection. Please try again.
+              Could not retrieve the book collection. Please try again.
             </p>
           </div>
           <Button onClick={() => reset()} className="gap-2 mx-auto">

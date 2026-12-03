@@ -14,7 +14,7 @@ interface EditCopyDialogProps {
 
 export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [barcode, setBarcode] = useState(copy.barcode);
+  const [barcode, setBarcode] = useState(copy.barcode ?? "");
   const [shelfLocation, setShelfLocation] = useState(copy.shelfLocation);
   const [status, setStatus] = useState<CopyStatus>(copy.status);
   const [conditionNotes, setConditionNotes] = useState(copy.conditionNotes || "");
@@ -22,7 +22,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
   const [state, setState] = useState<InventoryActionResult | null>(null);
 
   const handleOpen = () => {
-    setBarcode(copy.barcode);
+    setBarcode(copy.barcode ?? "");
     setShelfLocation(copy.shelfLocation);
     setStatus(copy.status);
     setConditionNotes(copy.conditionNotes || "");
@@ -113,7 +113,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
               {/* Barcode */}
               <div className="space-y-1.5">
                 <label htmlFor="barcode" className="text-xs font-semibold text-zinc-900">
-                  Barcode Identifier <span className="text-red-500">*</span>
+                  Barcode Identifier <span className="text-zinc-400 font-normal">(Optional)</span>
                 </label>
                 <div className="relative">
                   <Barcode className="absolute left-2.5 top-2.5 size-4 text-zinc-400" />
@@ -123,7 +123,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     disabled={isPending}
-                    required
+                    placeholder="Optional physical barcode"
                     className="pl-8 font-mono text-xs"
                   />
                 </div>

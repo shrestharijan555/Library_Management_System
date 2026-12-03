@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1732288000000,
+      "tag": "0000_reservation_lifecycle_and_copy_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1732630000000,
+      "tag": "0001_optional_isbn_and_barcode",
+      "breakpoints": true
+    }
+  ]
+}

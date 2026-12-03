@@ -75,6 +75,8 @@ export function BookCard({ book, currentUser }: BookCardProps) {
             <img
               src={book.coverImageUrl}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-105"
             />
           ) : (

@@ -106,55 +106,65 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
       break;
   }
 
-  // 3. Count total matching members
-  const [totalCountResult] = await db
-    .select({ count: count() })
-    .from(users)
-    .where(whereClause);
+  // 3 & 4 & 6. Parallelize count, paginated users, and KPI stats
+  const [
+    [totalCountResult],
+    rawUsersList,
+    [totalMembersStat],
+    [studentsStat],
+    [staffStat],
+    [suspendedStat],
+  ] = await Promise.all([
+    db.select({ count: count() }).from(users).where(whereClause),
+    db
+      .select()
+      .from(users)
+      .where(whereClause)
+      .orderBy(orderByClause)
+      .limit(limit)
+      .offset(offset),
+    db.select({ count: count() }).from(users),
+    db.select({ count: count() }).from(users).where(eq(users.role, "student")),
+    db
+      .select({ count: count() })
+      .from(users)
+      .where(or(eq(users.role, "staff"), eq(users.role, "librarian"))),
+    db.select({ count: count() }).from(users).where(eq(users.status, "suspended")),
+  ]);
 
   const totalItems = totalCountResult?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalItems / limit));
 
-  // 4. Query matching users
-  const rawUsersList = await db
-    .select()
-    .from(users)
-    .where(whereClause)
-    .orderBy(orderByClause)
-    .limit(limit)
-    .offset(offset);
-
   const userIds = rawUsersList.map((u) => u.id);
 
-  // 5. Aggregate active loan counts and unpaid fines for current batch
+  // 5. Aggregate active loan counts and unpaid fines for current batch in parallel
   let activeLoansMap: Record<string, number> = {};
   let unpaidFinesMap: Record<string, number> = {};
 
   if (userIds.length > 0) {
-    // Active loans count
-    const loanCounts = await db
-      .select({
-        userId: loans.userId,
-        count: count(),
-      })
-      .from(loans)
-      .where(and(sql`${loans.userId} IN ${userIds}`, eq(loans.status, "active")))
-      .groupBy(loans.userId);
+    const [loanCounts, finesSums] = await Promise.all([
+      db
+        .select({
+          userId: loans.userId,
+          count: count(),
+        })
+        .from(loans)
+        .where(and(sql`${loans.userId} IN ${userIds}`, eq(loans.status, "active")))
+        .groupBy(loans.userId),
+      db
+        .select({
+          userId: fines.userId,
+          sum: sql<number>`COALESCE(SUM(${fines.amountCents}), 0)`,
+        })
+        .from(fines)
+        .where(and(sql`${fines.userId} IN ${userIds}`, eq(fines.status, "unpaid")))
+        .groupBy(fines.userId),
+    ]);
 
     activeLoansMap = loanCounts.reduce((acc, curr) => {
       acc[curr.userId] = curr.count;
       return acc;
     }, {} as Record<string, number>);
-
-    // Unpaid fines sum
-    const finesSums = await db
-      .select({
-        userId: fines.userId,
-        sum: sql<number>`COALESCE(SUM(${fines.amountCents}), 0)`,
-      })
-      .from(fines)
-      .where(and(sql`${fines.userId} IN ${userIds}`, eq(fines.status, "unpaid")))
-      .groupBy(fines.userId);
 
     unpaidFinesMap = finesSums.reduce((acc, curr) => {
       acc[curr.userId] = Number(curr.sum) || 0;
@@ -174,21 +184,6 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
   } else if (standing === "with_fines") {
     enrichedMembers = enrichedMembers.filter((m) => m.unpaidFinesCents > 0);
   }
-
-  // 6. Overall KPI statistics
-  const [totalMembersStat] = await db.select({ count: count() }).from(users);
-  const [studentsStat] = await db
-    .select({ count: count() })
-    .from(users)
-    .where(eq(users.role, "student"));
-  const [staffStat] = await db
-    .select({ count: count() })
-    .from(users)
-    .where(or(eq(users.role, "staff"), eq(users.role, "librarian")));
-  const [suspendedStat] = await db
-    .select({ count: count() })
-    .from(users)
-    .where(eq(users.status, "suspended"));
 
   const canCreateMember = hasPermission(
     appUser.role as UserRole,
@@ -211,79 +206,79 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="space-y-1">
+    <div className="space-y-4">
+      {/* Compact Top Banner */}
+      <div className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">
-              {totalItems} {totalItems === 1 ? "Member" : "Members"} Found
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
+              Members Directory
+            </h1>
+            <Badge variant="secondary" className="text-[11px]">
+              {totalItems} {totalItems === 1 ? "Member" : "Members"}
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-50">
-            Institutional Members Directory
-          </h1>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Search, manage borrowing privileges, review history, and maintain user accounts.
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Search, manage borrowing privileges, and review member accounts.
           </p>
         </div>
 
         {canCreateMember && <CreateMemberDialog />}
       </div>
 
-      {/* KPI Counters Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <Users className="size-4.5" />
+      {/* Compact KPI Counters Strip */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+            <Users className="size-4" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Total Accounts
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              Total
             </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
               {totalMembersStat?.count ?? 0}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <GraduationCap className="size-4.5" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+            <GraduationCap className="size-4" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
               Students
             </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
               {studentsStat?.count ?? 0}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
-            <Briefcase className="size-4.5" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex size-8 items-center justify-center rounded-md bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+            <Briefcase className="size-4" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-              Faculty & Staff
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              Staff
             </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
               {staffStat?.count ?? 0}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-            <AlertOctagon className="size-4.5" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex size-8 items-center justify-center rounded-md bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+            <AlertOctagon className="size-4" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
               Suspended
             </span>
-            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+            <div className="text-base font-bold leading-tight text-zinc-900 dark:text-zinc-100">
               {suspendedStat?.count ?? 0}
             </div>
           </div>

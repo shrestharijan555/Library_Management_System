@@ -54,6 +54,10 @@ export function BookTable({ books, currentUser }: BookTableProps) {
                           <img
                             src={book.coverImageUrl}
                             alt=""
+                            width={36}
+                            height={36}
+                            loading="lazy"
+                            decoding="async"
                             className="size-9 rounded-lg object-cover"
                           />
                         ) : (

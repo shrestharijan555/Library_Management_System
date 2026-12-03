@@ -2,8 +2,8 @@ import { requireAuthUser } from "@/lib/auth/session";
 import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata = {
-  title: "Settings & System Policies | Library Management System",
-  description: "Configure borrowing limits, loan durations, fine rates, and institution info.",
+  title: "Settings | Library Management System",
+  description: "Personalize appearance, interface, notifications, accessibility, and library policies.",
 };
 
 export default async function SettingsLayout({
@@ -16,8 +16,8 @@ export default async function SettingsLayout({
   return (
     <AppShell
       user={appUser}
-      title="System Settings"
-      subtitle="Institutional Preferences & Borrowing Policy Engine"
+      title="Settings"
+      subtitle="Personal Preferences & Account Configuration"
     >
       {children}
     </AppShell>

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
@@ -13,8 +14,10 @@ export interface AppUserSession {
 
 /**
  * Retrieves the current authenticated Supabase Auth user securely.
+ * Wrapped in React.cache() so layout.tsx and page.tsx share a single
+ * per-request lookup without ever leaking across requests or users.
  */
-export async function getAuthUser(): Promise<SupabaseAuthUser | null> {
+export const getAuthUser = cache(async (): Promise<SupabaseAuthUser | null> => {
   try {
     const supabase = await createClient();
     const {
@@ -30,13 +33,14 @@ export async function getAuthUser(): Promise<SupabaseAuthUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Resolves the authenticated Supabase user to the corresponding application user in PostgreSQL.
  * Enforces account status checks: rejects suspended and inactive users.
+ * Memoized per-request via React.cache().
  */
-export async function getAppUser(): Promise<AppUserSession | null> {
+export const getAppUser = cache(async (): Promise<AppUserSession | null> => {
   const authUser = await getAuthUser();
   if (!authUser) {
     return null;
@@ -63,7 +67,7 @@ export async function getAppUser(): Promise<AppUserSession | null> {
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Enforces authenticated application access on server routes/actions.

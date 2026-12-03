@@ -12,9 +12,13 @@ export const bookFormSchema = z.object({
     .or(z.literal("")),
   isbn: z
     .string()
-    .min(10, "ISBN must be at least 10 characters")
-    .max(20, "ISBN cannot exceed 20 characters")
-    .regex(/^[0-9X\-]+$/i, "ISBN contains invalid characters"),
+    .trim()
+    .refine(
+      (val) => val === "" || (val.length >= 10 && val.length <= 20 && /^[0-9X\-]+$/i.test(val)),
+      "ISBN must be 10-20 characters (digits, hyphens, or X)"
+    )
+    .optional()
+    .or(z.literal("")),
   description: z.string().optional().or(z.literal("")),
   coverImageUrl: z
     .string()

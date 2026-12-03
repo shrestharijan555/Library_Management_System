@@ -15,7 +15,7 @@ export interface MyHistoryItem {
   bookTitle: string;
   bookCoverUrl: string | null;
   authors: string[];
-  barcode: string;
+  barcode: string | null;
   issueDate: string;
   returnDate: string;
   renewals: number;

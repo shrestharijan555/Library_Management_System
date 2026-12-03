@@ -60,7 +60,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
     href: "/dashboard",
   },
   {
-    title: "Catalogue",
+    title: "Browse Books",
     href: "/catalogue",
   },
   {
@@ -81,6 +81,7 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     title: "Fines & Dues",
     href: "/fines",
+    roles: ["admin", "librarian"],
   },
   {
     title: "Reports",
@@ -95,6 +96,5 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     title: "Settings",
     href: "/settings",
-    roles: ["admin"],
   },
 ];

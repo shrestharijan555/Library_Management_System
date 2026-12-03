@@ -362,7 +362,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                 <AddCopyDialog
                   bookId={book.id}
                   bookTitle={book.title}
-                  isbn={book.isbn}
+                  isbn={book.isbn || ""}
                   defaultShelfLocation={book.callNumber ? `Shelf ${book.callNumber}` : "General Stacks"}
                 />
               )}
@@ -431,7 +431,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                 <AddCopyDialog
                   bookId={book.id}
                   bookTitle={book.title}
-                  isbn={book.isbn}
+                  isbn={book.isbn || ""}
                   defaultShelfLocation="General Stacks"
                 />
               )}
@@ -461,7 +461,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                       <td className="px-3 py-3 font-mono font-medium text-zinc-800">
                         <div className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5">
                           <Barcode className="size-3 text-zinc-400" />
-                          <span>{copy.barcode}</span>
+                          <span>{copy.barcode || `ID: ${copy.id.slice(0, 8)}`}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3">

@@ -66,7 +66,7 @@ export function CatalogueSearch({
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
         className="pl-9 pr-8 text-sm bg-white"
-        aria-label="Search catalogue"
+        aria-label="Search books"
       />
       {isPending ? (
         <Loader2 className="absolute right-2.5 top-2.5 size-4 animate-spin text-zinc-400" />

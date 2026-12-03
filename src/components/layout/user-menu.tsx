@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import {
   User as UserIcon,
   LogOut,
@@ -8,6 +9,8 @@ import {
   CreditCard,
   Mail,
   ChevronDown,
+  Settings,
+  UserCheck,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
 import type { User } from "@/types";
@@ -150,14 +153,30 @@ export function UserMenu({ user }: UserMenuProps) {
             )}
           </div>
 
-          {/* Sign Out Action */}
-          <div className="pt-2">
+          {/* Profile, Settings & Sign Out Actions */}
+          <div className="pt-2 space-y-1">
+            <Link
+              href="/profile"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <UserCheck className="size-3.5 text-zinc-500" />
+              <span>View & Edit Profile</span>
+            </Link>
+            <Link
+              href="/settings"
+              onClick={() => setIsOpen(false)}
+              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <Settings className="size-3.5 text-zinc-500" />
+              <span>Settings</span>
+            </Link>
             <form action={logoutAction}>
               <Button
                 type="submit"
                 variant="outline"
                 size="sm"
-                className="w-full justify-center text-rose-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 dark:border-zinc-800"
+                className="mt-1 w-full justify-center text-zinc-900 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:border-zinc-700 cursor-pointer"
               >
                 <LogOut className="mr-2 size-3.5" />
                 Sign Out

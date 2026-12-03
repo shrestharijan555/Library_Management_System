@@ -299,7 +299,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
               Outstanding Dues
             </span>
             <div className="text-lg font-bold text-zinc-900">
-              ${(unpaidFinesCents / 100).toFixed(2)}
+              रु {(unpaidFinesCents / 100).toFixed(2)}
             </div>
           </div>
         </div>
@@ -427,7 +427,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
               <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
                 <span className="text-zinc-500">Overdue Fine Rate</span>
                 <span className="font-bold text-zinc-900">
-                  ${(policy.finePerDayCents / 100).toFixed(2)} / Day
+                  रु {(policy.finePerDayCents / 100).toFixed(2)} / Day
                 </span>
               </div>
 
