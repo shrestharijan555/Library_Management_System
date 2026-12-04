@@ -59,6 +59,7 @@ export function UserAvatar({
         <img
           src={src}
           alt={`${fullName} profile picture`}
+          decoding="async"
           onError={() => setImgError(true)}
           className="h-full w-full object-cover"
         />

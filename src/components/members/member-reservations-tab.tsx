@@ -60,7 +60,7 @@ export function MemberReservationsTab({ reservations }: MemberReservationsTabPro
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4">
+    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
         <div className="flex items-center gap-2">
           <Bookmark className="size-4 text-zinc-700" />

@@ -58,7 +58,7 @@ export function MembersSearch({ defaultValue = "" }: MembersSearchProps) {
         placeholder="Search members by name, email, member code, or department..."
         value={searchTerm}
         onChange={(e) => handleSearch(e.target.value)}
-        className="pl-9 pr-8 text-xs sm:text-sm bg-white"
+        className="pl-9 pr-8 text-xs sm:text-sm bg-white dark:bg-zinc-950"
         aria-label="Search members"
       />
 

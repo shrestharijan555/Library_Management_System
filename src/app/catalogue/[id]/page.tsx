@@ -23,7 +23,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  BookOpen,
   Bookmark,
   Calendar,
   Layers,
@@ -37,6 +36,7 @@ import {
 } from "lucide-react";
 import { DeleteBookDialog } from "@/components/catalogue/delete-book-dialog";
 import { ReserveBookDialog } from "@/components/catalogue/reserve-book-dialog";
+import { BookCover } from "@/components/catalogue/book-cover";
 import { AddCopyDialog } from "@/components/inventory/add-copy-dialog";
 import { EditCopyDialog } from "@/components/inventory/edit-copy-dialog";
 import { DeleteCopyDialog } from "@/components/inventory/delete-copy-dialog";
@@ -63,33 +63,33 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
     notFound();
   }
 
-  // 2. Fetch related Category & Publisher
-  const category = book.categoryId
-    ? (await db.select().from(categories).where(eq(categories.id, book.categoryId)))[0] || null
-    : null;
+  // 2–4. Parallelize independent book detail queries (category, publisher, authors, copies)
+  const [categoryRows, publisherRows, bookAuthorsList, copies] = await Promise.all([
+    book.categoryId
+      ? db.select().from(categories).where(eq(categories.id, book.categoryId))
+      : Promise.resolve([]),
+    book.publisherId
+      ? db.select().from(publishers).where(eq(publishers.id, book.publisherId))
+      : Promise.resolve([]),
+    db
+      .select({
+        authorId: authors.id,
+        name: authors.name,
+        bio: authors.bio,
+        website: authors.website,
+      })
+      .from(bookAuthors)
+      .innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+      .where(eq(bookAuthors.bookId, bookId)),
+    db
+      .select()
+      .from(bookCopies)
+      .where(eq(bookCopies.bookId, bookId))
+      .orderBy(asc(bookCopies.barcode)),
+  ]);
 
-  const publisher = book.publisherId
-    ? (await db.select().from(publishers).where(eq(publishers.id, book.publisherId)))[0] || null
-    : null;
-
-  // 3. Fetch Authors
-  const bookAuthorsList = await db
-    .select({
-      authorId: authors.id,
-      name: authors.name,
-      bio: authors.bio,
-      website: authors.website,
-    })
-    .from(bookAuthors)
-    .innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-    .where(eq(bookAuthors.bookId, bookId));
-
-  // 4. Fetch Physical Copies
-  const copies = await db
-    .select()
-    .from(bookCopies)
-    .where(eq(bookCopies.bookId, bookId))
-    .orderBy(asc(bookCopies.barcode));
+  const category = categoryRows[0] || null;
+  const publisher = publisherRows[0] || null;
 
   // RBAC Permission checks
   const canEdit = hasPermission(
@@ -121,16 +121,17 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
   return (
     <div className="space-y-6">
       {/* Top Header & Breadcrumb Navigation */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center gap-3">
           <Link
             href="/catalogue"
-            className="flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
+            aria-label="Back to Browse Books"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-50"
           >
             <ArrowLeft className="size-4" />
           </Link>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2">
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="text-xs">
                 Catalogue Detail
               </Badge>
@@ -140,7 +141,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                 </Badge>
               )}
             </div>
-            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">
+            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl dark:text-zinc-50">
               {book.title}
             </h1>
           </div>
@@ -179,26 +180,15 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
       {/* Main Metadata Overview Grid */}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left 1 Column: Cover Image & Quick Classification */}
-        <Card className="border-zinc-200 shadow-sm">
+        <Card className="border-zinc-200 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <CardContent className="p-6 space-y-4 text-center">
             <div className="relative mx-auto flex h-64 w-44 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-zinc-800 via-zinc-900 to-zinc-950 shadow-md text-zinc-100">
-              {book.coverImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={book.coverImageUrl}
-                  alt={book.title}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center space-y-2 p-4">
-                  <div className="flex size-12 items-center justify-center rounded-xl bg-zinc-800 text-zinc-200">
-                    <BookOpen className="size-6" />
-                  </div>
-                  <span className="text-xs font-bold leading-tight">
-                    {book.title}
-                  </span>
-                </div>
-              )}
+              <BookCover
+                src={book.coverImageUrl}
+                title={book.title}
+                priority
+                fallbackSize="lg"
+              />
             </div>
 
             <div className="space-y-1">
@@ -213,7 +203,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Holdings Status in Circulation Desk
               </p>
             </div>
@@ -223,10 +213,10 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
         {/* Right 2 Columns: Book Metadata Details */}
         <div className="space-y-6 lg:col-span-2">
           {/* Metadata Card */}
-          <Card className="border-zinc-200 shadow-sm">
+          <Card className="border-zinc-200 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
             <CardHeader className="pb-4">
               <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="size-4 text-zinc-700" />
+                <FileText className="size-4 text-zinc-700 dark:text-zinc-300" />
                 Bibliographic Information
               </CardTitle>
               <CardDescription>
@@ -237,17 +227,17 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
             <CardContent className="space-y-6">
               {/* Authors List */}
               <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                   Authors / Contributors
                 </span>
                 <div className="flex flex-wrap gap-2 pt-0.5">
                   {bookAuthorsList.length === 0 ? (
-                    <span className="text-xs text-zinc-500">Unspecified author</span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">Unspecified author</span>
                   ) : (
                     bookAuthorsList.map((a) => (
                       <div
                         key={a.authorId}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-800"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
                       >
                         <span className="font-semibold">{a.name}</span>
                         {a.website && (
@@ -255,7 +245,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                             href={a.website}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-zinc-400 hover:text-zinc-700"
+                            className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                           >
                             <Globe className="size-3" />
                           </a>
@@ -268,72 +258,72 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
 
               {/* Description */}
               {book.description && (
-                <div className="space-y-1.5 border-t border-zinc-100 pt-4">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="space-y-1.5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Synopsis / Summary
                   </span>
-                  <p className="text-xs text-zinc-700 leading-relaxed">
+                  <p className="text-xs text-zinc-700 leading-relaxed dark:text-zinc-300">
                     {book.description}
                   </p>
                 </div>
               )}
 
               {/* Data Specifications Grid */}
-              <div className="grid gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3">
+              <div className="grid gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3 dark:border-zinc-800">
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     ISBN
                   </span>
-                  <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-zinc-900">
+                  <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     <Bookmark className="size-3.5 text-zinc-400" />
-                    {book.isbn}
+                    {book.isbn || "—"}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Call Number
                   </span>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     <Layers className="size-3.5 text-zinc-400" />
                     {book.callNumber || "—"}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Publisher
                   </span>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     <Building className="size-3.5 text-zinc-400" />
                     {publisher?.name || "—"}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Publish Year
                   </span>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     <Calendar className="size-3.5 text-zinc-400" />
                     {book.publishYear || "—"}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Edition
                   </span>
-                  <p className="text-xs font-semibold text-zinc-900">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     {book.edition || "Standard"}
                   </p>
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Pages / Language
                   </span>
-                  <p className="text-xs font-semibold text-zinc-900">
+                  <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     {book.pages ? `${book.pages} pp.` : "—"} &bull; {book.language}
                   </p>
                 </div>
@@ -344,12 +334,12 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
       </div>
 
       {/* Physical Copies Inventory Section */}
-      <Card className="border-zinc-200 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <CardHeader className="border-b border-zinc-100 pb-4">
+      <Card className="border-zinc-200 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <CardHeader className="border-b border-zinc-100 pb-4 dark:border-zinc-800">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="text-base flex items-center gap-2">
-                <Barcode className="size-4 text-zinc-700" />
+                <Barcode className="size-4 text-zinc-700 dark:text-zinc-300" />
                 Physical Copies & Inventory ({copies.length})
               </CardTitle>
               <CardDescription>
@@ -371,46 +361,46 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
 
           {/* Inventory Breakdown Strip */}
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6 pt-2">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 block">
+            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 text-center dark:border-zinc-800 dark:bg-zinc-950/60">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 block">
                 Total Copies
               </span>
-              <span className="text-base font-bold text-zinc-900">{copies.length}</span>
+              <span className="text-base font-bold text-zinc-900 dark:text-zinc-100">{copies.length}</span>
             </div>
 
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 block">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 text-center dark:border-emerald-900/60 dark:bg-emerald-950/30">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block">
                 Available
               </span>
-              <span className="text-base font-bold text-emerald-800">{availableCount}</span>
+              <span className="text-base font-bold text-emerald-800 dark:text-emerald-300">{availableCount}</span>
             </div>
 
-            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 block">
+            <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-center dark:border-amber-900/60 dark:bg-amber-950/30">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
                 Checked Out
               </span>
-              <span className="text-base font-bold text-amber-800">{borrowedCount}</span>
+              <span className="text-base font-bold text-amber-800 dark:text-amber-300">{borrowedCount}</span>
             </div>
 
-            <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 block">
+            <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-2.5 text-center dark:border-sky-900/60 dark:bg-sky-950/30">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400 block">
                 Reserved
               </span>
-              <span className="text-base font-bold text-sky-800">{reservedCount}</span>
+              <span className="text-base font-bold text-sky-800 dark:text-sky-300">{reservedCount}</span>
             </div>
 
-            <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 block">
+            <div className="rounded-lg border border-orange-200 bg-orange-50/60 p-2.5 text-center dark:border-orange-900/60 dark:bg-orange-950/30">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-700 dark:text-orange-400 block">
                 Maintenance
               </span>
-              <span className="text-base font-bold text-orange-800">{maintenanceCount}</span>
+              <span className="text-base font-bold text-orange-800 dark:text-orange-300">{maintenanceCount}</span>
             </div>
 
-            <div className="rounded-lg border border-red-200 bg-red-50/60 p-2.5 text-center">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-red-700 block">
+            <div className="rounded-lg border border-red-200 bg-red-50/60 p-2.5 text-center dark:border-red-900/60 dark:bg-red-950/30">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-red-700 dark:text-red-400 block">
                 Lost / Missing
               </span>
-              <span className="text-base font-bold text-red-800">{lostCount}</span>
+              <span className="text-base font-bold text-red-800 dark:text-red-300">{lostCount}</span>
             </div>
           </div>
         </CardHeader>

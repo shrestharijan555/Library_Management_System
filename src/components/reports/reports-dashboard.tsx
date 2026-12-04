@@ -278,7 +278,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
             <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xs">
               <CardHeader>
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-indigo-600" />
+                  <TrendingUp className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                   Most Borrowed Book Titles
                 </CardTitle>
                 <CardDescription>Highest circulating books across the institutional catalogue</CardDescription>
@@ -299,13 +299,13 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                             {book.categoryName}
                           </Badge>
                         </div>
-                        <span className="font-bold font-mono text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <span className="font-bold font-mono text-zinc-700 dark:text-zinc-300 dark:text-indigo-400 shrink-0">
                           {book.circulationCount} checkouts
                         </span>
                       </div>
                       <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden">
                         <div
-                          className="bg-indigo-600 h-full rounded-full transition-all duration-500"
+                          className="bg-zinc-900 dark:bg-zinc-100 h-full rounded-full transition-all duration-500"
                           style={{
                             width: `${Math.min(100, (book.circulationCount / maxTopCirculation) * 100)}%`,
                           }}
@@ -321,7 +321,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
             <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xs">
               <CardHeader>
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-600" />
+                  <Layers className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                   Physical Copy Inventory Health
                 </CardTitle>
                 <CardDescription>
@@ -338,7 +338,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                     title={`Available: ${stats.availableCopies}`}
                   />
                   <div
-                    className="bg-indigo-500"
+                    className="bg-zinc-700 dark:bg-zinc-300"
                     style={{
                       width: `${(stats.borrowedCopies / (stats.totalCopies || 1)) * 100}%`,
                     }}
@@ -377,11 +377,11 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900/40 text-center">
-                    <span className="text-[11px] text-indigo-800 dark:text-indigo-300 font-medium">
+                  <div className="p-2.5 rounded-xl bg-zinc-100/80 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 text-center">
+                    <span className="text-[11px] text-zinc-700 dark:text-zinc-300 font-medium">
                       Borrowed
                     </span>
-                    <div className="text-lg font-bold text-indigo-700 dark:text-indigo-400 mt-0.5">
+                    <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">
                       {stats.borrowedCopies}
                     </div>
                   </div>
@@ -421,7 +421,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
           <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xs">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-600" />
+                <BookOpen className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 Collection by Category Breakdown
               </CardTitle>
               <CardDescription>
@@ -441,7 +441,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                     </div>
                     <div className="w-full bg-zinc-200 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                       <div
-                        className="bg-indigo-600 h-full rounded-full"
+                        className="bg-zinc-900 dark:bg-zinc-100 h-full rounded-full"
                         style={{ width: `${cat.percentage}%` }}
                       />
                     </div>
@@ -461,7 +461,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                   <span className="text-xs font-semibold uppercase tracking-wider">
                     Loans Issued (Period)
                   </span>
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <BookOpen className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 </div>
                 <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-2">
                   {stats.periodIssuedLoans}
@@ -520,7 +520,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
           <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xs">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-600" />
+                <Users className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 Most Active Borrowers
               </CardTitle>
               <CardDescription>Members with the highest circulation volume</CardDescription>
@@ -551,7 +551,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                             {borrower.role}
                           </Badge>
                         </td>
-                        <td className="p-3 text-right font-bold font-mono text-indigo-600">
+                        <td className="p-3 text-right font-bold font-mono text-zinc-700 dark:text-zinc-300">
                           {borrower.loanCount}
                         </td>
                       </tr>
@@ -637,7 +637,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                   <span className="text-xs font-semibold uppercase tracking-wider">
                     Total Queue Requests
                   </span>
-                  <BookmarkCheck className="w-4 h-4 text-indigo-600" />
+                  <BookmarkCheck className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 </div>
                 <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-2">
                   {stats.totalReservations}
@@ -704,7 +704,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                   <span className="text-xs font-semibold uppercase tracking-wider">
                     Unique Titles
                   </span>
-                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <BookOpen className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 </div>
                 <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-2">
                   {stats.totalBooks}
@@ -719,7 +719,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                   <span className="text-xs font-semibold uppercase tracking-wider">
                     Physical Items
                   </span>
-                  <Layers className="w-4 h-4 text-indigo-600" />
+                  <Layers className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 </div>
                 <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-2">
                   {stats.totalCopies}
@@ -761,7 +761,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
                   <span className="text-xs font-semibold uppercase tracking-wider">
                     Total Registered
                   </span>
-                  <Users className="w-4 h-4 text-indigo-600" />
+                  <Users className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 </div>
                 <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100 mt-2">
                   {stats.totalMembers}
@@ -820,7 +820,7 @@ export function ReportsDashboard({ stats }: ReportsDashboardProps) {
           <Card className="border border-zinc-200 dark:border-zinc-800 shadow-xs">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+                <ShieldCheck className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
                 Membership Role Distribution
               </CardTitle>
               <CardDescription>Breakdown by access level and institutional authorization</CardDescription>

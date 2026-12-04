@@ -265,6 +265,8 @@ export function ReturnDeskTab() {
                     <img
                       src={selected.book.coverImageUrl}
                       alt={selected.book.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-20 object-cover rounded-md shadow-xs border border-zinc-200 dark:border-zinc-700 shrink-0"
                     />
                   ) : (

@@ -28,7 +28,7 @@ export function MemberLoansTab({ activeLoans, loanHistory }: MemberLoansTabProps
   return (
     <div className="space-y-6">
       {/* Current Active Loans Card */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4">
+      <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
           <div className="flex items-center gap-2">
             <BookOpen className="size-4 text-zinc-700" />
@@ -116,7 +116,7 @@ export function MemberLoansTab({ activeLoans, loanHistory }: MemberLoansTabProps
       </div>
 
       {/* Circulation History Card */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4">
+      <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-xs space-y-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
           <div className="flex items-center gap-2">
             <Calendar className="size-4 text-zinc-700" />

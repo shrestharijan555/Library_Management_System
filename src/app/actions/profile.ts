@@ -165,10 +165,20 @@ export async function uploadAvatarAction(
       return { error: "Failed to store profile picture. Please try again." };
     }
 
-    await db
-      .update(users)
-      .set({ avatarUrl: newPath, updatedAt: new Date() })
-      .where(eq(users.id, appUser.id));
+    try {
+      await db
+        .update(users)
+        .set({ avatarUrl: newPath, updatedAt: new Date() })
+        .where(eq(users.id, appUser.id));
+    } catch (dbErr) {
+      console.error("uploadAvatarAction DB update failed; rolling back storage object:", dbErr);
+      try {
+        await supabase.storage.from(AVATAR_BUCKET).remove([newPath]);
+      } catch (cleanupErr) {
+        console.error("uploadAvatarAction rollback cleanup failed:", cleanupErr);
+      }
+      return { error: "Unable to save profile picture right now. Your previous picture was preserved." };
+    }
 
     // Clean up previous owned avatar file if one existed
     if (previousPath && isOwnedAvatarPath(appUser.id, previousPath)) {

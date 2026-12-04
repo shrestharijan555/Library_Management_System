@@ -24,7 +24,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { AVATAR_ALLOWED_MIMES, AVATAR_MAX_BYTES } from "@/lib/profile/avatar";
+import {
+  AVATAR_MAX_RAW_INPUT_BYTES,
+  optimizeAvatarImage,
+  type OptimizedAvatarOutput,
+} from "@/lib/profile/client-image";
 import {
   updateOwnProfileAction,
   changeOwnPasswordAction,
@@ -65,10 +69,13 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
     FormData
   >(changeOwnPasswordAction, null);
 
-  // Avatar state
+  // Avatar state (automatic client resize, crop/zoom, and WebP/JPEG compression)
   const [currentAvatarUrl, setCurrentAvatarUrl] = useState<string | null>(user.avatarUrl);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [rawSelectedFile, setRawSelectedFile] = useState<File | null>(null);
+  const [optimizedAvatar, setOptimizedAvatar] = useState<OptimizedAvatarOutput | null>(null);
+  const [zoom, setZoom] = useState<number>(1);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isUploadingAvatar, startUploadAvatar] = useTransition();
   const [isRemovingAvatar, startRemoveAvatar] = useTransition();
@@ -79,49 +86,76 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
     };
   }, [previewUrl]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const runOptimization = async (file: File, nextZoom: number) => {
+    setIsOptimizing(true);
+    setAvatarNotice(null);
+    try {
+      const optimized = await optimizeAvatarImage(file, { zoom: nextZoom });
+      setOptimizedAvatar(optimized);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(optimized.file);
+      });
+    } catch (err) {
+      setRawSelectedFile(null);
+      setOptimizedAvatar(null);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      setAvatarNotice({
+        type: "error",
+        text: err instanceof Error ? err.message : "Unable to process selected image.",
+      });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setAvatarNotice(null);
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!AVATAR_ALLOWED_MIMES.includes(file.type as (typeof AVATAR_ALLOWED_MIMES)[number])) {
+    if (file.size > AVATAR_MAX_RAW_INPUT_BYTES) {
       setAvatarNotice({
         type: "error",
-        text: "Only JPEG, PNG, and WebP images are supported.",
+        text: "Selected image exceeds 20 MB maximum raw input size.",
       });
       e.target.value = "";
       return;
     }
 
-    if (file.size > AVATAR_MAX_BYTES) {
-      setAvatarNotice({
-        type: "error",
-        text: "Profile picture must be 2 MB or smaller.",
-      });
-      e.target.value = "";
-      return;
-    }
+    setRawSelectedFile(file);
+    setZoom(1);
+    await runOptimization(file, 1);
+  };
 
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
+  const handleZoomChange = async (nextZoom: number) => {
+    setZoom(nextZoom);
+    if (rawSelectedFile) {
+      await runOptimization(rawSelectedFile, nextZoom);
+    }
   };
 
   const handleCancelPreview = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
-    setSelectedFile(null);
+    setRawSelectedFile(null);
+    setOptimizedAvatar(null);
+    setZoom(1);
     setAvatarNotice(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleUploadAvatar = () => {
-    if (!selectedFile) return;
+    if (!optimizedAvatar?.file) return;
     setAvatarNotice(null);
 
     startUploadAvatar(async () => {
       const fd = new FormData();
-      fd.set("avatar", selectedFile);
+      fd.set("avatar", optimizedAvatar.file);
       const res = await uploadAvatarAction(null, fd);
       if (res.error) {
         setAvatarNotice({ type: "error", text: res.error });
@@ -129,7 +163,9 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
         setCurrentAvatarUrl(res.avatarUrl ?? null);
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         setPreviewUrl(null);
-        setSelectedFile(null);
+        setRawSelectedFile(null);
+        setOptimizedAvatar(null);
+        setZoom(1);
         if (fileInputRef.current) fileInputRef.current.value = "";
         setAvatarNotice({
           type: "success",
@@ -165,13 +201,25 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
         <CardContent className="p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-4">
-              <UserAvatar
-                userId={user.id}
-                fullName={user.fullName}
-                avatarUrl={currentAvatarUrl}
-                previewSrc={previewUrl}
-                size="xl"
-              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingAvatar || isRemovingAvatar || isOptimizing}
+                title="Click to change profile picture"
+                aria-label="Change profile picture"
+                className="group relative rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-900 dark:focus:ring-zinc-100 cursor-pointer"
+              >
+                <UserAvatar
+                  userId={user.id}
+                  fullName={user.fullName}
+                  avatarUrl={currentAvatarUrl}
+                  previewSrc={previewUrl}
+                  size="xl"
+                />
+                <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Camera className="size-5 text-white" />
+                </span>
+              </button>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
@@ -212,7 +260,7 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-zinc-500 dark:text-zinc-400">
                 <span className="font-medium text-zinc-800 dark:text-zinc-200">Profile Picture:</span>{" "}
-                JPEG, PNG, or WebP up to 2 MB. Stored privately.
+                Any JPEG, PNG, or WebP photo — automatically resized &amp; compressed before saving. Stored privately.
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -225,18 +273,26 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
                   className="hidden"
                 />
 
-                {!selectedFile ? (
+                {!optimizedAvatar ? (
                   <>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={isUploadingAvatar || isRemovingAvatar}
+                      disabled={isUploadingAvatar || isRemovingAvatar || isOptimizing}
                       onClick={() => fileInputRef.current?.click()}
                       className="h-8 gap-1.5 text-xs"
                     >
-                      <Camera className="size-3.5" />
-                      {currentAvatarUrl ? "Replace Picture" : "Upload Picture"}
+                      {isOptimizing ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Camera className="size-3.5" />
+                      )}
+                      {isOptimizing
+                        ? "Optimizing..."
+                        : currentAvatarUrl
+                        ? "Replace Picture"
+                        : "Upload Picture"}
                     </Button>
 
                     {currentAvatarUrl && (
@@ -244,7 +300,7 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isUploadingAvatar || isRemovingAvatar}
+                        disabled={isUploadingAvatar || isRemovingAvatar || isOptimizing}
                         onClick={handleRemoveAvatar}
                         className="h-8 gap-1.5 text-xs text-zinc-600 hover:text-rose-600 dark:text-zinc-400"
                       >
@@ -262,7 +318,7 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
                     <Button
                       type="button"
                       size="sm"
-                      disabled={isUploadingAvatar}
+                      disabled={isUploadingAvatar || isOptimizing}
                       onClick={handleUploadAvatar}
                       className="h-8 gap-1.5 text-xs"
                     >
@@ -277,7 +333,7 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={isUploadingAvatar}
+                      disabled={isUploadingAvatar || isOptimizing}
                       onClick={handleCancelPreview}
                       className="h-8 gap-1 text-xs text-zinc-500"
                     >
@@ -289,11 +345,33 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
               </div>
             </div>
 
-            {selectedFile && (
-              <p className="text-[11px] text-zinc-500">
-                Previewing <strong className="text-zinc-800 dark:text-zinc-200">{selectedFile.name}</strong> (
-                {(selectedFile.size / 1024).toFixed(1)} KB). Click &ldquo;Save Picture&rdquo; to apply.
-              </p>
+            {optimizedAvatar && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400">
+                <div>
+                  Optimized:{" "}
+                  <strong className="text-zinc-900 dark:text-zinc-100">
+                    {(optimizedAvatar.originalBytes / 1024).toFixed(0)} KB &rarr;{" "}
+                    {(optimizedAvatar.optimizedBytes / 1024).toFixed(1)} KB
+                  </strong>{" "}
+                  ({optimizedAvatar.width}&times;{optimizedAvatar.height}{" "}
+                  {optimizedAvatar.mime === "image/webp" ? "WebP" : "JPEG"})
+                </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="avatar-zoom-slider" className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Crop Zoom ({zoom.toFixed(1)}x)
+                  </label>
+                  <input
+                    id="avatar-zoom-slider"
+                    type="range"
+                    min="1"
+                    max="2.5"
+                    step="0.1"
+                    value={zoom}
+                    onChange={(e) => handleZoomChange(parseFloat(e.target.value))}
+                    className="w-28 accent-zinc-900 dark:accent-zinc-100 cursor-pointer"
+                  />
+                </div>
+              </div>
             )}
 
             {avatarNotice && (

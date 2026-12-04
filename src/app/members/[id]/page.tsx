@@ -194,11 +194,11 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
   return (
     <div className="space-y-6">
       {/* Header & Breadcrumb Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center gap-3">
           <Link
             href="/members"
-            className="flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
+            className="flex size-9 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-50"
           >
             <ArrowLeft className="size-4" />
           </Link>
@@ -219,7 +219,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
               </Badge>
               {getStatusBadge(member.status)}
             </div>
-            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">
+            <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl dark:text-zinc-50">
               {member.fullName}
             </h1>
           </div>
@@ -252,7 +252,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
 
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs">
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900">
             <BookOpen className="size-4.5" />
           </div>
@@ -260,13 +260,13 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Active Checkouts
             </span>
-            <div className="text-lg font-bold text-zinc-900">
+            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
               {activeLoansList.length} / {policy.maxActiveLoans}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs">
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
             <Calendar className="size-4.5" />
           </div>
@@ -274,13 +274,13 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Total Lifetime Loans
             </span>
-            <div className="text-lg font-bold text-zinc-900">
+            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
               {activeLoansList.length + loanHistoryList.length}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs">
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex size-9 items-center justify-center rounded-lg bg-sky-100 text-sky-800">
             <Bookmark className="size-4.5" />
           </div>
@@ -288,13 +288,13 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Active Holds
             </span>
-            <div className="text-lg font-bold text-zinc-900">
+            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
               {reservationsList.filter((r) => r.status === "pending").length}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs">
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex size-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
             <Receipt className="size-4.5" />
           </div>
@@ -302,7 +302,7 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
             <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Outstanding Dues
             </span>
-            <div className="text-lg font-bold text-zinc-900">
+            <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
               {formatCurrency(unpaidFinesCents)}
             </div>
           </div>

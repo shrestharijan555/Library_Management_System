@@ -228,7 +228,18 @@ export function AuditLogsTable({
                     <td className="p-3.5 pl-4 text-xs text-zinc-600 dark:text-zinc-400 font-mono">
                       <div className="flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                        <span>{new Date(log.createdAt).toLocaleString()}</span>
+                        <span>
+                          {new Intl.DateTimeFormat("en-US", {
+                            year: "numeric",
+                            month: "short",
+                            day: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                            timeZone: "UTC",
+                          }).format(new Date(log.createdAt))}{" "}
+                          UTC
+                        </span>
                       </div>
                     </td>
 
@@ -280,7 +291,7 @@ export function AuditLogsTable({
                         size="sm"
                         variant="ghost"
                         onClick={() => setSelectedLog(log)}
-                        className="h-7 text-xs px-2 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/30"
+                        className="h-7 text-xs px-2 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         <Eye className="w-3.5 h-3.5 mr-1" />
                         Details
@@ -345,7 +356,7 @@ export function AuditLogsTable({
           <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
               <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-indigo-600" />
+                <Shield className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
                 <h3 className="font-bold text-zinc-900 dark:text-zinc-100 text-base">
                   Audit Record Inspection
                 </h3>

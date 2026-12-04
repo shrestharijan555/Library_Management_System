@@ -12,6 +12,7 @@ import {
   getPolicyForRole,
   calculateOverdueFine,
   RESERVATION_HOLD_EXPIRY_DAYS,
+  MAX_UNPAID_FINES_BLOCK_CENTS,
 } from "@/lib/circulation/policies";
 import {
   issueLoanSchema,
@@ -161,13 +162,13 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
     };
   }
 
-  // Check unpaid overdue fines threshold ($50.00 block limit)
+  // Check unpaid overdue fines threshold against centralized policy constant
   const unpaidFines = await db
     .select({ total: sql<number>`COALESCE(SUM(${fines.amountCents}), 0)` })
     .from(fines)
     .where(and(eq(fines.userId, appUser.id), eq(fines.status, "unpaid")));
   const totalUnpaid = Number(unpaidFines[0]?.total ?? 0);
-  if (totalUnpaid > 5000) {
+  if (totalUnpaid > MAX_UNPAID_FINES_BLOCK_CENTS) {
     return {
       error: `Member has excessive unpaid fines (${formatCurrency(totalUnpaid)}). Fines must be cleared before issuing new books.`,
     };
@@ -1002,8 +1003,10 @@ export async function allocateReservationCopyAction(
     return { error: "Unauthorized to allocate reservation copies." };
   }
 
+  let allocatedBookId: string | null = null;
+
   try {
-    return await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       // 1. Lock and validate copy with FOR UPDATE
       const copyRows = await tx.execute(sql`
         SELECT id, book_id, barcode, status, shelf_location
@@ -1033,9 +1036,49 @@ export async function allocateReservationCopyAction(
         return { error: "This copy does not belong to the book reserved by the member." };
       }
 
+      // 2b. Verify reserving member eligibility (active account, loan quota, unpaid fine cap)
+      const [member] = await tx
+        .select({ id: users.id, role: users.role, status: users.status })
+        .from(users)
+        .where(eq(users.id, res.user_id))
+        .limit(1);
+      if (!member) {
+        return { error: "Reserving member account was not found." };
+      }
+      if (member.status !== "active") {
+        return {
+          error: `Member account is currently "${member.status}". Cannot allocate a physical copy.`,
+        };
+      }
+
+      const [policy, activeLoansAgg, unpaidFinesAgg] = await Promise.all([
+        getPolicyForRole(member.role),
+        tx
+          .select({ cnt: sql<number>`count(*)::int` })
+          .from(loans)
+          .where(and(eq(loans.userId, member.id), eq(loans.status, "active"))),
+        tx
+          .select({ total: sql<number>`COALESCE(SUM(${fines.amountCents}), 0)::int` })
+          .from(fines)
+          .where(and(eq(fines.userId, member.id), eq(fines.status, "unpaid"))),
+      ]);
+
+      const activeCount = activeLoansAgg[0]?.cnt ?? 0;
+      if (activeCount >= policy.maxActiveLoans) {
+        return {
+          error: `Member has reached maximum active loan limit (${policy.maxActiveLoans}) for role ${member.role}.`,
+        };
+      }
+      const totalUnpaid = unpaidFinesAgg[0]?.total ?? 0;
+      if (totalUnpaid > MAX_UNPAID_FINES_BLOCK_CENTS) {
+        return {
+          error: `Member has excessive unpaid fines (${formatCurrency(totalUnpaid)}). Clear fines before allocating a copy.`,
+        };
+      }
+
       // 3. Collision guard: Ensure copy is not already allocated to another ready hold
       const activeHold = await tx.execute(sql`
-        SELECT id FROM reservations 
+        SELECT id FROM reservations
         WHERE copy_id = ${copyId} AND status = 'ready_for_pickup'
         LIMIT 1
       `);
@@ -1043,26 +1086,42 @@ export async function allocateReservationCopyAction(
         return { error: "This copy is already allocated to another member awaiting pickup." };
       }
 
-      // 4. Update copy status to 'reserved'
+      // 4. Update copy status to 'reserved' using Drizzle typed query builder
       const now = new Date();
-      await tx.execute(sql`
-        UPDATE book_copies 
-        SET status = 'reserved', updated_at = ${now} 
-        WHERE id = ${copyId}
-      `);
+      await tx
+        .update(bookCopies)
+        .set({ status: "reserved", updatedAt: now })
+        .where(eq(bookCopies.id, copyId));
 
       // 5. Update reservation status to 'ready_for_pickup' with 7-day hold expiry
       const holdExpiry = new Date(now);
       holdExpiry.setDate(holdExpiry.getDate() + RESERVATION_HOLD_EXPIRY_DAYS);
 
-      await tx.execute(sql`
-        UPDATE reservations 
-        SET status = 'ready_for_pickup', copy_id = ${copyId}, expiry_date = ${holdExpiry}, updated_at = ${now}
-        WHERE id = ${reservationId}
-      `);
+      await tx
+        .update(reservations)
+        .set({
+          status: "ready_for_pickup",
+          copyId,
+          expiryDate: holdExpiry,
+          updatedAt: now,
+        })
+        .where(eq(reservations.id, reservationId));
 
-      // 6. Sync available copy counters on book
+      // 5b. Re-index subsequent pending queue positions for this book
+      await tx
+        .update(reservations)
+        .set({ queuePosition: sql`${reservations.queuePosition} - 1` })
+        .where(
+          and(
+            eq(reservations.bookId, res.book_id),
+            eq(reservations.status, "pending"),
+            sql`${reservations.queuePosition} > ${res.queue_position}`
+          )
+        );
+
+      // 6. Sync available copy counters on book atomically inside transaction
       await syncBookCopyCounters(copy.book_id, tx);
+      allocatedBookId = copy.book_id;
 
       // 7. Audit log & pickup notification
       await recordAudit(
@@ -1087,9 +1146,20 @@ export async function allocateReservationCopyAction(
         message: `${copy.barcode ? `Copy ${copy.barcode}` : `Copy #${copyId.slice(0, 8)}`} allocated. Hold ready for pickup until ${holdExpiry.toLocaleDateString()}.`,
       };
     });
+
+    if (result.success) {
+      revalidatePath("/circulation");
+      revalidatePath("/my-loans");
+      revalidatePath("/dashboard");
+      if (allocatedBookId) {
+        revalidatePath(`/catalogue/${allocatedBookId}`);
+      }
+    }
+
+    return result;
   } catch (error) {
     console.error("Allocation error:", error);
-    return { error: "Failed to allocate copy due to a transaction conflict." };
+    return { error: "Failed to allocate copy due to a database transaction error." };
   }
 }
 
@@ -1104,13 +1174,13 @@ export async function processReservationExpirationsAction(): Promise<Circulation
   }
 
   try {
-    return await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const expiredHolds = await tx.execute(sql`
         SELECT r.id, r.book_id, r.user_id, r.copy_id, b.title as book_title
         FROM reservations r
         JOIN books b ON b.id = r.book_id
         WHERE r.status = 'ready_for_pickup' AND r.expiry_date < NOW()
-        FOR UPDATE
+        FOR UPDATE OF r
       `);
 
       let processedCount = 0;
@@ -1119,11 +1189,10 @@ export async function processReservationExpirationsAction(): Promise<Circulation
         const now = new Date();
 
         // 1. Mark current reservation as 'expired'
-        await tx.execute(sql`
-          UPDATE reservations 
-          SET status = 'expired', updated_at = ${now}
-          WHERE id = ${hold.id}
-        `);
+        await tx
+          .update(reservations)
+          .set({ status: "expired", updatedAt: now })
+          .where(eq(reservations.id, hold.id));
 
         // Notify member of expiry
         await sendNotification(tx, {
@@ -1136,12 +1205,12 @@ export async function processReservationExpirationsAction(): Promise<Circulation
 
         // 2. Check for next pending reservation in waitlist queue
         const nextInQueue = await tx.execute(sql`
-          SELECT id, user_id, queue_position 
+          SELECT id, user_id, queue_position
           FROM reservations
           WHERE book_id = ${hold.book_id} AND status = 'pending'
           ORDER BY queue_position ASC
           LIMIT 1
-          FOR UPDATE
+          FOR UPDATE SKIP LOCKED
         `);
 
         if (nextInQueue.length > 0 && hold.copy_id) {
@@ -1149,18 +1218,27 @@ export async function processReservationExpirationsAction(): Promise<Circulation
           const nextExpiry = new Date(now);
           nextExpiry.setDate(nextExpiry.getDate() + RESERVATION_HOLD_EXPIRY_DAYS);
 
-          await tx.execute(sql`
-            UPDATE reservations
-            SET status = 'ready_for_pickup', copy_id = ${hold.copy_id}, expiry_date = ${nextExpiry}, updated_at = ${now}
-            WHERE id = ${nextRes.id}
-          `);
+          await tx
+            .update(reservations)
+            .set({
+              status: "ready_for_pickup",
+              copyId: hold.copy_id,
+              expiryDate: nextExpiry,
+              updatedAt: now,
+            })
+            .where(eq(reservations.id, nextRes.id));
 
           // Re-index remaining queue positions
-          await tx.execute(sql`
-            UPDATE reservations
-            SET queue_position = queue_position - 1
-            WHERE book_id = ${hold.book_id} AND status = 'pending' AND queue_position > ${nextRes.queue_position}
-          `);
+          await tx
+            .update(reservations)
+            .set({ queuePosition: sql`${reservations.queuePosition} - 1` })
+            .where(
+              and(
+                eq(reservations.bookId, hold.book_id),
+                eq(reservations.status, "pending"),
+                sql`${reservations.queuePosition} > ${nextRes.queue_position}`
+              )
+            );
 
           // Notify next student
           await sendNotification(tx, {
@@ -1172,14 +1250,13 @@ export async function processReservationExpirationsAction(): Promise<Circulation
           });
         } else if (hold.copy_id) {
           // No waitlisted reservation: release copy back to 'available'
-          await tx.execute(sql`
-            UPDATE book_copies 
-            SET status = 'available', updated_at = ${now}
-            WHERE id = ${hold.copy_id}
-          `);
+          await tx
+            .update(bookCopies)
+            .set({ status: "available", updatedAt: now })
+            .where(eq(bookCopies.id, hold.copy_id));
         }
 
-        await syncBookCopyCounters(hold.book_id);
+        await syncBookCopyCounters(hold.book_id, tx);
         processedCount++;
       }
 
@@ -1188,6 +1265,14 @@ export async function processReservationExpirationsAction(): Promise<Circulation
         message: `Processed ${processedCount} expired reservation holds.`,
       };
     });
+
+    if (result.success) {
+      revalidatePath("/circulation");
+      revalidatePath("/my-loans");
+      revalidatePath("/dashboard");
+    }
+
+    return result;
   } catch (error) {
     console.error("Expiration processing error:", error);
     return { error: "Failed to process reservation expirations." };
@@ -1324,9 +1409,9 @@ export async function searchMembersForCirculationAction(
     } else if (activeLoanCount >= policy.maxActiveLoans) {
       eligible = false;
       restrictionReason = `Loan limit reached (${activeLoanCount}/${policy.maxActiveLoans})`;
-    } else if (unpaidFinesCents > 5000) {
+    } else if (unpaidFinesCents > MAX_UNPAID_FINES_BLOCK_CENTS) {
       eligible = false;
-      restrictionReason = `Unpaid fines exceed ${formatCurrency(5000)} (${formatCurrency(unpaidFinesCents)})`;
+      restrictionReason = `Unpaid fines exceed ${formatCurrency(MAX_UNPAID_FINES_BLOCK_CENTS)} (${formatCurrency(unpaidFinesCents)})`;
     }
 
     return {

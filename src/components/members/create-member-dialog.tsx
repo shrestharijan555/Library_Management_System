@@ -83,7 +83,7 @@ export function CreateMemberDialog() {
           />
 
           {/* Dialog Card */}
-          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
+          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export function CreateMemberDialog() {
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
                     disabled={isPending}
-                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer"
+                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-zinc-400"
                   >
                     <option value="student">Student (3 Loans / 14 Days)</option>
                     <option value="staff">Staff / Faculty (10 Loans / 30 Days)</option>
@@ -192,7 +192,7 @@ export function CreateMemberDialog() {
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                     disabled={isPending}
-                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer"
+                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-zinc-400"
                   >
                     <option value="active">Active (Full Borrowing Rights)</option>
                     <option value="suspended">Suspended (Borrowing Blocked)</option>

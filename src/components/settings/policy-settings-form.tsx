@@ -55,7 +55,7 @@ export function PolicySettingsForm({ policies }: PolicySettingsFormProps) {
       <Card className="border border-zinc-200 dark:border-zinc-800 shadow-sm">
         <CardHeader>
           <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Sliders className="w-5 h-5 text-indigo-600" />
+            <Sliders className="w-5 h-5 text-zinc-700 dark:text-zinc-300" />
             Borrowing Policies & Fines Rules
           </CardTitle>
           <CardDescription>
@@ -257,7 +257,7 @@ export function PolicySettingsForm({ policies }: PolicySettingsFormProps) {
           <Button
             type="submit"
             disabled={isPending}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
+            className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-zinc-100 dark:hover:bg-zinc-200 dark:text-zinc-900 font-medium"
           >
             {isPending ? (
               <>

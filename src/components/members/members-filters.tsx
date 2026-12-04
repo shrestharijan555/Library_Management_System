@@ -42,7 +42,7 @@ export function MembersFilters() {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-zinc-100">
+    <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-zinc-100 dark:border-zinc-800">
       {/* Role Filter */}
       <div className="flex items-center gap-1.5">
         <label htmlFor="roleFilter" className="text-xs font-semibold text-zinc-500 whitespace-nowrap">
@@ -53,7 +53,7 @@ export function MembersFilters() {
           value={currentRole}
           disabled={isPending}
           onChange={(e) => updateParam("role", e.target.value)}
-          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer"
+          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-zinc-400"
         >
           <option value="all">All Roles</option>
           <option value="student">Students</option>
@@ -73,7 +73,7 @@ export function MembersFilters() {
           value={currentStatus}
           disabled={isPending}
           onChange={(e) => updateParam("status", e.target.value)}
-          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer"
+          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-zinc-400"
         >
           <option value="all">All Statuses</option>
           <option value="active">Active</option>
@@ -93,7 +93,7 @@ export function MembersFilters() {
           value={currentStanding}
           disabled={isPending}
           onChange={(e) => updateParam("standing", e.target.value)}
-          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer"
+          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-zinc-400"
         >
           <option value="all">All Members</option>
           <option value="active_borrowers">Active Borrowers</option>
@@ -112,7 +112,7 @@ export function MembersFilters() {
           value={currentSort}
           disabled={isPending}
           onChange={(e) => updateParam("sort", e.target.value)}
-          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer"
+          className="h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs text-zinc-700 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-zinc-400"
         >
           <option value="newest">Newest Joined</option>
           <option value="oldest">Oldest Joined</option>

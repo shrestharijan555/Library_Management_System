@@ -76,7 +76,7 @@ export function MemberStatusDialog({
           />
 
           {/* Dialog Card */}
-          <div className="relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
+          <div className="relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-start gap-3.5 border-b border-zinc-100 pb-4">
               <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 shrink-0">
                 <ShieldAlert className="size-5" />
@@ -108,7 +108,7 @@ export function MemberStatusDialog({
                   className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                     targetStatus === "active"
                       ? "border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-600"
-                      : "border-zinc-200 bg-white hover:bg-zinc-50"
+                      : "border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800"
                   }`}
                 >
                   <CheckCircle2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -131,7 +131,7 @@ export function MemberStatusDialog({
                   className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                     targetStatus === "suspended"
                       ? "border-red-600 bg-red-50/50 ring-1 ring-red-600"
-                      : "border-zinc-200 bg-white hover:bg-zinc-50"
+                      : "border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800"
                   }`}
                 >
                   <AlertOctagon className="size-4 text-red-600 shrink-0 mt-0.5" />
@@ -149,7 +149,7 @@ export function MemberStatusDialog({
                   className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
                     targetStatus === "inactive"
                       ? "border-zinc-900 bg-zinc-100 ring-1 ring-zinc-900"
-                      : "border-zinc-200 bg-white hover:bg-zinc-50"
+                      : "border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-800"
                   }`}
                 >
                   <UserX className="size-4 text-zinc-600 shrink-0 mt-0.5" />

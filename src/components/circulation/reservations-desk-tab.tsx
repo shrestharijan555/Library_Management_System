@@ -279,6 +279,8 @@ export function ReservationsDeskTab({ initialReservations }: ReservationsDeskTab
                             <img
                               src={res.bookCoverUrl}
                               alt={res.bookTitle}
+                              loading="lazy"
+                              decoding="async"
                               className="w-8 h-11 object-cover rounded shadow-xs shrink-0 border border-zinc-200 dark:border-zinc-700"
                             />
                           ) : (

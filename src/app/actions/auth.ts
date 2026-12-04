@@ -50,8 +50,8 @@ export async function loginAction(
       password,
     });
 
-  // If sign in fails and this is a recognized demo account, attempt auto-provisioning
-  if (authError || !authData.user) {
+  // In non-production only: if sign in fails for a recognized demo account, attempt auto-provisioning
+  if (process.env.NODE_ENV !== "production" && (authError || !authData.user)) {
     const isDemo = DEMO_ACCOUNTS.some(
       (acc) =>
         acc.email.toLowerCase() === email.toLowerCase() &&

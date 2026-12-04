@@ -61,7 +61,7 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
             value={currentCategory}
             onChange={(e) => updateParam("category", e.target.value)}
             aria-label="Filter by category"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer"
+            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:border-zinc-400"
           >
             <option value="">All Categories ({categories.length})</option>
             {categories.map((category) => (
@@ -78,7 +78,7 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
             value={currentStatus}
             onChange={(e) => updateParam("status", e.target.value)}
             aria-label="Filter by availability status"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer"
+            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:border-zinc-400"
           >
             <option value="all">All Statuses</option>
             <option value="available">Available Now</option>
@@ -93,7 +93,7 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
             value={currentSort}
             onChange={(e) => updateParam("sort", e.target.value)}
             aria-label="Sort books"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer"
+            className="h-9 rounded-md border border-zinc-200 bg-white px-3 pr-8 text-xs font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus:border-zinc-400"
           >
             <option value="newest">Recently Added</option>
             <option value="title_asc">Title (A → Z)</option>
@@ -120,7 +120,7 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
       </div>
 
       {/* Right Area: View Switcher (Grid vs Table) */}
-      <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm">
+      <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
         <button
           type="button"
           onClick={() => updateParam("view", "grid")}

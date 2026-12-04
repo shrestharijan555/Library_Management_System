@@ -6,8 +6,11 @@ import { DEFAULT_LIBRARY_POLICIES, type LibraryPolicy } from "@/config/site";
 import type { UserRole } from "@/config/roles";
 import { formatCurrency } from "@/lib/utils";
 
-/** Maximum overdue fine cap per single loan checkout in cents ($50.00) */
+/** Maximum overdue fine cap per single loan checkout in paisa/cents (NRs 50.00) */
 export const MAX_FINE_PER_LOAN_CENTS = 5000;
+
+/** Centralized unpaid fines blocking threshold for new checkouts and copy allocations (NRs 50.00) */
+export const MAX_UNPAID_FINES_BLOCK_CENTS = MAX_FINE_PER_LOAN_CENTS;
 
 /** Default reservation hold shelf expiry duration in days */
 export const RESERVATION_HOLD_EXPIRY_DAYS = 7;

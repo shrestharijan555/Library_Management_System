@@ -19,6 +19,12 @@ export interface SeedResult {
  * Server Action: Provisions all 4 role demo accounts into Supabase Auth and PostgreSQL.
  */
 export async function seedDemoAccountsAction(): Promise<SeedResult> {
+  if (process.env.NODE_ENV === "production") {
+    return {
+      error: "Demo account provisioning is disabled in production environments.",
+    };
+  }
+
   const adminClient = createAdminClient();
   const regularClient = await createClient();
 
