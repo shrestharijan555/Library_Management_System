@@ -61,7 +61,7 @@ export function EditMemberDialog({ member, variant = "button" }: EditMemberDialo
           onClick={handleOpen}
           aria-label={`Edit ${member.fullName}`}
           title="Edit Member"
-          className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+          className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 cursor-pointer"
         >
           <Edit2 className="size-3" />
         </button>
@@ -94,18 +94,18 @@ export function EditMemberDialog({ member, variant = "button" }: EditMemberDialo
 
           {/* Dialog Card */}
           <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
+            <div className="flex items-start justify-between border-b border-zinc-100 pb-4 dark:border-zinc-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
                     <Edit2 className="size-3.5" />
                   </div>
-                  <h3 id="edit-member-title" className="text-base font-bold text-zinc-900">
+                  <h3 id="edit-member-title" className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                     Edit Member Profile
                   </h3>
                 </div>
-                <p className="text-xs text-zinc-500">
-                  Updating institutional details for <strong className="text-zinc-800">{member.fullName}</strong> ({member.memberCode}).
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Updating institutional details for <strong className="text-zinc-800 dark:text-zinc-200">{member.fullName}</strong> ({member.memberCode}).
                 </p>
               </div>
             </div>
@@ -115,17 +115,17 @@ export function EditMemberDialog({ member, variant = "button" }: EditMemberDialo
               {state?.error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
                 >
-                  <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
+                  <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                   <span>{state.error}</span>
                 </div>
               )}
 
               {/* Full Name */}
               <div className="space-y-1.5">
-                <label htmlFor="editFullName" className="text-xs font-semibold text-zinc-900">
-                  Full Name <span className="text-red-500">*</span>
+                <label htmlFor="editFullName" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  Full Name <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <User className="absolute left-2.5 top-2.5 size-4 text-zinc-400" />
@@ -140,15 +140,15 @@ export function EditMemberDialog({ member, variant = "button" }: EditMemberDialo
                   />
                 </div>
                 {state?.fieldErrors?.fullName && (
-                  <p className="text-xs text-red-600">{state.fieldErrors.fullName[0]}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-400">{state.fieldErrors.fullName[0]}</p>
                 )}
               </div>
 
               {/* Role & Phone */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="editRole" className="text-xs font-semibold text-zinc-900">
-                    Assigned Role <span className="text-red-500">*</span>
+                  <label htmlFor="editRole" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    Assigned Role <span className="text-rose-500">*</span>
                   </label>
                   <select
                     id="editRole"

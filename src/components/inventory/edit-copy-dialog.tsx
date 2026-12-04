@@ -60,7 +60,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
         onClick={handleOpen}
         aria-label={`Edit Copy ${copy.barcode}`}
         title="Edit Copy Details"
-        className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 cursor-pointer"
+        className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-50 cursor-pointer"
       >
         <Edit2 className="size-3" />
       </button>
@@ -80,20 +80,20 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
           />
 
           {/* Dialog Card */}
-          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
+          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-start justify-between border-b border-zinc-100 pb-4 dark:border-zinc-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
                     <Edit2 className="size-3.5" />
                   </div>
-                  <h3 id="edit-copy-title" className="text-base font-bold text-zinc-900">
+                  <h3 id="edit-copy-title" className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                     Edit Physical Copy Metadata
                   </h3>
                 </div>
-                <p className="text-xs text-zinc-500">
-                  Updating physical item <code className="font-mono text-zinc-800">{copy.barcode}</code> for{" "}
-                  <strong className="text-zinc-800">&ldquo;{bookTitle}&rdquo;</strong>.
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Updating physical item <code className="font-mono text-zinc-800 dark:text-zinc-200">{copy.barcode || copy.id.slice(0, 8)}</code> for{" "}
+                  <strong className="text-zinc-800 dark:text-zinc-200">&ldquo;{bookTitle}&rdquo;</strong>.
                 </p>
               </div>
             </div>
@@ -103,16 +103,16 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
               {state?.error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
                 >
-                  <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
+                  <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                   <span>{state.error}</span>
                 </div>
               )}
 
               {/* Barcode */}
               <div className="space-y-1.5">
-                <label htmlFor="barcode" className="text-xs font-semibold text-zinc-900">
+                <label htmlFor="barcode" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                   Barcode Identifier <span className="text-zinc-400 font-normal">(Optional)</span>
                 </label>
                 <div className="relative">
@@ -128,7 +128,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
                   />
                 </div>
                 {state?.fieldErrors?.barcode && (
-                  <p className="text-xs text-red-600">{state.fieldErrors.barcode[0]}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-400">{state.fieldErrors.barcode[0]}</p>
                 )}
               </div>
 
@@ -136,8 +136,8 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* Status */}
                 <div className="space-y-1.5">
-                  <label htmlFor="status" className="text-xs font-semibold text-zinc-900">
-                    Current Copy Status <span className="text-red-500">*</span>
+                  <label htmlFor="status" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    Current Copy Status <span className="text-rose-500">*</span>
                   </label>
                   <select
                     id="status"
@@ -145,7 +145,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
                     value={status}
                     onChange={(e) => setStatus(e.target.value as CopyStatus)}
                     disabled={isPending}
-                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer"
+                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-zinc-400"
                   >
                     <option value="available">Available</option>
                     <option value="borrowed" disabled={!isBorrowed}>
@@ -156,7 +156,7 @@ export function EditCopyDialog({ copy, bookTitle }: EditCopyDialogProps) {
                     <option value="lost">Lost / Decommissioned</option>
                   </select>
                   {isBorrowed && (
-                    <p className="text-[11px] text-amber-700">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400">
                       Currently checked out. Use circulation desk to process returns.
                     </p>
                   )}

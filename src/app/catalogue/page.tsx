@@ -354,7 +354,7 @@ export default async function CataloguePage({
               </Button>
             )}
 
-            <div className="flex items-center gap-1 px-2 text-xs font-semibold text-zinc-700">
+            <div className="flex items-center gap-1 px-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               Page {page} of {totalPages}
             </div>
 

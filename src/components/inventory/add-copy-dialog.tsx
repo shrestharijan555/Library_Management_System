@@ -87,20 +87,20 @@ export function AddCopyDialog({
           />
 
           {/* Dialog Card */}
-          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
+          <div className="relative w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-start justify-between border-b border-zinc-100 pb-4 dark:border-zinc-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
                     <Layers className="size-4" />
                   </div>
-                  <h3 id="add-copy-title" className="text-base font-bold text-zinc-900">
+                  <h3 id="add-copy-title" className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                     Add Physical Inventory Copies
                   </h3>
                 </div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Register new copies into inventory for{" "}
-                  <strong className="text-zinc-800">&ldquo;{bookTitle}&rdquo;</strong>.
+                  <strong className="text-zinc-800 dark:text-zinc-200">&ldquo;{bookTitle}&rdquo;</strong>.
                 </p>
               </div>
             </div>
@@ -110,9 +110,9 @@ export function AddCopyDialog({
               {state?.error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                  className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
                 >
-                  <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
+                  <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                   <span>{state.error}</span>
                 </div>
               )}
@@ -120,8 +120,8 @@ export function AddCopyDialog({
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* Quantity */}
                 <div className="space-y-1.5">
-                  <label htmlFor="quantity" className="text-xs font-semibold text-zinc-900">
-                    Number of Copies <span className="text-red-500">*</span>
+                  <label htmlFor="quantity" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    Number of Copies <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     id="quantity"
@@ -136,13 +136,13 @@ export function AddCopyDialog({
                     className="text-xs"
                   />
                   {state?.fieldErrors?.quantity && (
-                    <p className="text-xs text-red-600">{state.fieldErrors.quantity[0]}</p>
+                    <p className="text-xs text-rose-600 dark:text-rose-400">{state.fieldErrors.quantity[0]}</p>
                   )}
                 </div>
 
                 {/* Initial Status */}
                 <div className="space-y-1.5">
-                  <label htmlFor="status" className="text-xs font-semibold text-zinc-900">
+                  <label htmlFor="status" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     Initial Status
                   </label>
                   <select
@@ -151,7 +151,7 @@ export function AddCopyDialog({
                     value={status}
                     onChange={(e) => setStatus(e.target.value as "available" | "maintenance" | "lost")}
                     disabled={isPending}
-                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-sm focus:border-zinc-950 focus:outline-none cursor-pointer"
+                    className="h-9 w-full rounded-md border border-zinc-300 bg-white px-3 text-xs text-zinc-800 shadow-xs focus:border-zinc-950 focus:outline-none cursor-pointer dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-zinc-400"
                   >
                     <option value="available">Available (Ready for Loan)</option>
                     <option value="maintenance">Maintenance / Inspection</option>
@@ -162,8 +162,8 @@ export function AddCopyDialog({
 
               {/* Shelf Location */}
               <div className="space-y-1.5">
-                <label htmlFor="shelfLocation" className="text-xs font-semibold text-zinc-900">
-                  Shelf / Storage Location <span className="text-red-500">*</span>
+                <label htmlFor="shelfLocation" className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  Shelf / Storage Location <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <MapPin className="absolute left-2.5 top-2.5 size-4 text-zinc-400" />

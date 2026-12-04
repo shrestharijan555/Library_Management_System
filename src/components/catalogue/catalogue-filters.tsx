@@ -111,7 +111,7 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
             variant="ghost"
             size="sm"
             onClick={resetAllFilters}
-            className="h-9 gap-1.5 px-2.5 text-xs text-zinc-600 hover:text-zinc-900"
+            className="h-9 gap-1.5 px-2.5 text-xs text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             <RotateCcw className="size-3.5" />
             <span>Reset</span>
@@ -120,15 +120,15 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
       </div>
 
       {/* Right Area: View Switcher (Grid vs Table) */}
-      <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1 shadow-xs dark:border-zinc-700 dark:bg-zinc-900">
         <button
           type="button"
           onClick={() => updateParam("view", "grid")}
           aria-label="Grid view"
           className={`flex size-7 items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
             currentView === "grid"
-              ? "bg-zinc-900 text-zinc-50 shadow-xs"
-              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+              ? "bg-zinc-900 text-zinc-50 shadow-xs dark:bg-zinc-100 dark:text-zinc-900"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
           }`}
         >
           <LayoutGrid className="size-3.5" />
@@ -139,8 +139,8 @@ export function CatalogueFilters({ categories }: CatalogueFiltersProps) {
           aria-label="Table view"
           className={`flex size-7 items-center justify-center rounded-md text-xs transition-colors cursor-pointer ${
             currentView === "table"
-              ? "bg-zinc-900 text-zinc-50 shadow-xs"
-              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
+              ? "bg-zinc-900 text-zinc-50 shadow-xs dark:bg-zinc-100 dark:text-zinc-900"
+              : "text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800"
           }`}
         >
           <List className="size-3.5" />

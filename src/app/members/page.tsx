@@ -412,13 +412,13 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
 
       {/* Pagination Bar */}
       {totalPages > 1 && (
-        <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xs sm:flex-row">
-          <span className="text-xs text-zinc-500">
-            Showing <strong className="text-zinc-900">{offset + 1}</strong> to{" "}
-            <strong className="text-zinc-900">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-xs sm:flex-row dark:border-zinc-800 dark:bg-zinc-900">
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            Showing <strong className="text-zinc-900 dark:text-zinc-100">{offset + 1}</strong> to{" "}
+            <strong className="text-zinc-900 dark:text-zinc-100">
               {Math.min(offset + limit, totalItems)}
             </strong>{" "}
-            of <strong className="text-zinc-900">{totalItems}</strong> members
+            of <strong className="text-zinc-900 dark:text-zinc-100">{totalItems}</strong> members
           </span>
 
           <div className="flex items-center gap-1.5">

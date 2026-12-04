@@ -57,7 +57,7 @@ export function DeleteMemberDialog({
           }}
           aria-label={`Delete ${memberName}`}
           title="Delete Member"
-          className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+          className="flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-rose-400 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 cursor-pointer"
         >
           <Trash2 className="size-3" />
         </button>
@@ -94,21 +94,21 @@ export function DeleteMemberDialog({
           {/* Dialog Modal */}
           <div className="relative w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex items-start gap-4">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">
                 <AlertTriangle className="size-5" />
               </div>
               <div className="space-y-1">
-                <h3 id="delete-member-dialog-title" className="text-base font-bold text-zinc-900">
+                <h3 id="delete-member-dialog-title" className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                   Delete Member
                 </h3>
-                <p className="text-xs text-zinc-500 leading-relaxed">
-                  Are you sure you want to delete <strong className="text-zinc-900">{memberName}</strong>? This action cannot be undone and will remove the member&apos;s access while preserving historical records.
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  Are you sure you want to delete <strong className="text-zinc-900 dark:text-zinc-100">{memberName}</strong>? This action cannot be undone and will remove the member&apos;s access while preserving historical records.
                 </p>
               </div>
             </div>
 
             {errorMessage && (
-              <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+              <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
                 {errorMessage}
               </div>
             )}

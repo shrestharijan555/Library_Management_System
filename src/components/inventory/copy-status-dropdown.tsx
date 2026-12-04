@@ -131,13 +131,13 @@ export function CopyStatusDropdown({
             onClick={() => setIsOpen(false)}
             aria-hidden="true"
           />
-          <div className="absolute left-0 z-50 mt-1.5 w-44 rounded-lg border border-zinc-200 bg-white py-1 shadow-lg animate-in fade-in zoom-in-95 duration-100">
-            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 border-b border-zinc-100">
+          <div className="absolute left-0 z-50 mt-1.5 w-44 rounded-lg border border-zinc-200 bg-white py-1 shadow-lg animate-in fade-in zoom-in-95 duration-100 dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-100 dark:border-zinc-800 dark:text-zinc-400">
               Change Status
             </div>
 
             {errorMsg && (
-              <div className="mx-2 my-1 rounded bg-red-50 p-2 text-[10px] text-red-700">
+              <div className="mx-2 my-1 rounded bg-rose-50 p-2 text-[10px] text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
                 {errorMsg}
               </div>
             )}
@@ -164,10 +164,10 @@ export function CopyStatusDropdown({
                     onClick={() => handleStatusChange(status)}
                     className={`flex w-full items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer ${
                       isCurrent
-                        ? "bg-zinc-100 font-bold text-zinc-900"
+                        ? "bg-zinc-100 font-bold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
                         : disabled
-                        ? "opacity-40 cursor-not-allowed text-zinc-400"
-                        : "text-zinc-700 hover:bg-zinc-50"
+                        ? "opacity-40 cursor-not-allowed text-zinc-400 dark:text-zinc-500"
+                        : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800/70"
                     }`}
                   >
                     <Icon className={`size-3.5 ${conf.textClass}`} />

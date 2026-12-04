@@ -1,7 +1,6 @@
 // src/app/login/page.tsx
 import { Suspense } from "react";
 import { BookOpen, Loader2 } from "lucide-react";
-import { DEMO_ACCOUNTS } from "@/config/demo-accounts";
 import { siteConfig } from "@/config/site";
 import {
   Card,
@@ -13,9 +12,6 @@ import {
 import { LoginFormClient } from "@/components/auth/login-form-client";
 
 export default function LoginPage() {
-  const showDemoControls = process.env.NODE_ENV !== "production";
-  const demoAccounts = showDemoControls ? DEMO_ACCOUNTS : [];
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-zinc-50 via-white to-zinc-50 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 px-4 py-12 sm:px-6 lg:px-8">
       <div className="w-full max-w-md space-y-6">
@@ -34,11 +30,11 @@ export default function LoginPage() {
 
         <Suspense
           fallback={
-            <Card className="border-zinc-200/80 shadow-sm">
+            <Card className="border-zinc-200/80 dark:border-zinc-800 shadow-sm">
               <CardHeader className="space-y-1 pb-4">
                 <CardTitle className="text-xl">Sign In</CardTitle>
                 <CardDescription>
-                  Enter your organizational credentials below
+                  Enter your library account credentials below
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex items-center justify-center py-8">
@@ -47,14 +43,11 @@ export default function LoginPage() {
             </Card>
           }
         >
-          <LoginFormClient
-            demoAccounts={demoAccounts}
-            showDemoControls={showDemoControls}
-          />
+          <LoginFormClient />
         </Suspense>
 
         {/* Footer info */}
-        <p className="text-center text-xs text-zinc-400">
+        <p className="text-center text-xs text-zinc-400 dark:text-zinc-500">
           EduLibrary Management System &bull; Secure Supabase Authentication
         </p>
       </div>

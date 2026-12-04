@@ -95,18 +95,18 @@ export function BarcodeQuickLookup() {
           />
 
           {/* Modal Container */}
-          <div className="relative w-full max-w-xl rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
+          <div className="relative w-full max-w-xl rounded-xl border border-zinc-200 bg-white p-6 shadow-2xl animate-in zoom-in-95 duration-150 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex items-start justify-between border-b border-zinc-100 pb-4 dark:border-zinc-800">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-900">
                     <Barcode className="size-4" />
                   </div>
-                  <h3 id="barcode-lookup-title" className="text-base font-bold text-zinc-900">
+                  <h3 id="barcode-lookup-title" className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                     Barcode Quick Scanner & Lookup
                   </h3>
                 </div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   Scan or enter a physical copy barcode to resolve title, shelf placement, and loan status.
                 </p>
               </div>
@@ -144,29 +144,29 @@ export function BarcodeQuickLookup() {
             {errorMsg && (
               <div
                 role="alert"
-                className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+                className="mt-4 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
               >
-                <AlertCircle className="size-4 shrink-0 text-red-600 mt-0.5" />
+                <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {/* Result Card */}
             {result && (
-              <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 space-y-4 animate-in fade-in">
+              <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 space-y-4 animate-in fade-in dark:border-zinc-800 dark:bg-zinc-950/60">
                 {/* Book & Copy Header */}
                 <div className="flex gap-3">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 shadow-xs">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-zinc-50 shadow-xs dark:bg-zinc-100 dark:text-zinc-900">
                     <BookOpen className="size-6" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-zinc-900 truncate">
+                      <h4 className="text-sm font-bold text-zinc-900 truncate dark:text-zinc-100">
                         {result.book.title}
                       </h4>
                       {getStatusBadge(result.copy.status)}
                     </div>
-                    <p className="text-xs text-zinc-500 truncate">
+                    <p className="text-xs text-zinc-500 truncate dark:text-zinc-400">
                       {result.authors.map((a) => a.name).join(", ") || "Unspecified Author"}
                     </p>
                     <p className="font-mono text-[11px] text-zinc-400">

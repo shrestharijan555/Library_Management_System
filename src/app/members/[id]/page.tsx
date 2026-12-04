@@ -263,11 +263,11 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
             <BookOpen className="size-4.5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Active Checkouts
             </span>
             <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -277,11 +277,11 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
             <Calendar className="size-4.5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Total Lifetime Loans
             </span>
             <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -291,11 +291,11 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-sky-100 text-sky-800">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
             <Bookmark className="size-4.5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Active Holds
             </span>
             <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -305,11 +305,11 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3.5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
             <Receipt className="size-4.5" />
           </div>
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Outstanding Dues
             </span>
             <div className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -324,10 +324,10 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
         {/* Left Column: Member Profile & Borrowing Policies */}
         <div className="space-y-6">
           {/* Profile Card */}
-          <Card className="border-zinc-200 shadow-xs">
-            <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
+          <Card className="border-zinc-200 dark:border-zinc-800 shadow-xs">
+            <CardHeader className="border-b border-zinc-100 bg-zinc-50/70 pb-4 dark:border-zinc-800 dark:bg-zinc-900/90">
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <User className="size-4 text-zinc-700" />
+                <User className="size-4 text-zinc-700 dark:text-zinc-300" />
                 Membership Record
               </CardTitle>
               <CardDescription>
@@ -337,73 +337,73 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
 
             <CardContent className="space-y-4 pt-5">
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Full Name
                 </span>
-                <p className="text-sm font-semibold text-zinc-900">
+                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {member.fullName}
                 </p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Member ID / Code
                 </span>
-                <p className="flex items-center gap-1.5 font-mono text-sm font-semibold text-zinc-900">
-                  <CreditCard className="size-3.5 text-zinc-400" />
+                <p className="flex items-center gap-1.5 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  <CreditCard className="size-3.5 text-zinc-400 dark:text-zinc-500" />
                   {member.memberCode}
                 </p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Email Address
                 </span>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 truncate">
-                  <Mail className="size-3.5 text-zinc-400 shrink-0" />
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 truncate dark:text-zinc-100">
+                  <Mail className="size-3.5 text-zinc-400 dark:text-zinc-500 shrink-0" />
                   <span>{member.email}</span>
                 </p>
               </div>
 
               {member.phone && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Phone Number
                   </span>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
-                    <Phone className="size-3.5 text-zinc-400" />
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <Phone className="size-3.5 text-zinc-400 dark:text-zinc-500" />
                     <span>{member.phone}</span>
                   </p>
                 </div>
               )}
 
               <div className="space-y-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Department / Section
                 </span>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
-                  <Building className="size-3.5 text-zinc-400" />
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <Building className="size-3.5 text-zinc-400 dark:text-zinc-500" />
                   <span>{member.department || "General"}</span>
                 </p>
               </div>
 
               {member.gradeClass && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Grade / Class
                   </span>
-                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900">
-                    <GraduationCap className="size-3.5 text-zinc-400" />
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <GraduationCap className="size-3.5 text-zinc-400 dark:text-zinc-500" />
                     <span>{member.gradeClass}</span>
                   </p>
                 </div>
               )}
 
-              <div className="space-y-1 border-t border-zinc-100 pt-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="space-y-1 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Joined Institution
                 </span>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-zinc-600 dark:text-zinc-300">
                   {new Date(member.createdAt).toLocaleDateString()}
                 </p>
               </div>
@@ -411,43 +411,43 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
           </Card>
 
           {/* Borrowing Policy Matrix Card */}
-          <Card className="border-zinc-200 shadow-xs">
-            <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
+          <Card className="border-zinc-200 dark:border-zinc-800 shadow-xs">
+            <CardHeader className="border-b border-zinc-100 bg-zinc-50/70 pb-4 dark:border-zinc-800 dark:bg-zinc-900/90">
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <ShieldAlert className="size-4 text-zinc-700" />
+                <ShieldAlert className="size-4 text-zinc-700 dark:text-zinc-300" />
                 Borrowing Privileges Matrix
               </CardTitle>
               <CardDescription>
-                Policy limits based on <strong className="capitalize">{member.role}</strong> standing
+                Policy limits based on <strong className="capitalize text-zinc-900 dark:text-zinc-100">{member.role}</strong> standing
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-3 pt-5 text-xs">
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                <span className="text-zinc-500">Maximum Active Checkouts</span>
-                <span className="font-bold text-zinc-900">{policy.maxActiveLoans} Books</span>
+              <div className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                <span className="text-zinc-500 dark:text-zinc-400">Maximum Active Checkouts</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">{policy.maxActiveLoans} Books</span>
               </div>
 
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                <span className="text-zinc-500">Checkout Duration</span>
-                <span className="font-bold text-zinc-900">{policy.loanDurationDays} Days</span>
+              <div className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                <span className="text-zinc-500 dark:text-zinc-400">Checkout Duration</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">{policy.loanDurationDays} Days</span>
               </div>
 
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                <span className="text-zinc-500">Max Renewal Extensions</span>
-                <span className="font-bold text-zinc-900">{policy.maxRenewals} Times</span>
+              <div className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                <span className="text-zinc-500 dark:text-zinc-400">Max Renewal Extensions</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">{policy.maxRenewals} Times</span>
               </div>
 
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-2">
-                <span className="text-zinc-500">Overdue Fine Rate</span>
-                <span className="font-bold text-zinc-900">
+              <div className="flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                <span className="text-zinc-500 dark:text-zinc-400">Overdue Fine Rate</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">
                   {formatCurrency(policy.finePerDayCents)} / Day
                 </span>
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-zinc-500">Overdue Grace Period</span>
-                <span className="font-bold text-zinc-900">{policy.gracePeriodDays} Days</span>
+                <span className="text-zinc-500 dark:text-zinc-400">Overdue Grace Period</span>
+                <span className="font-bold text-zinc-900 dark:text-zinc-100">{policy.gracePeriodDays} Days</span>
               </div>
             </CardContent>
           </Card>

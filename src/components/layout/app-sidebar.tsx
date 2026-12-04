@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   LogOut,
   Trophy,
+  ChevronRight,
 } from "lucide-react";
 import { MAIN_NAV_ITEMS, siteConfig } from "@/config/site";
 import type { UserRole } from "@/config/roles";
@@ -116,8 +117,8 @@ export function AppSidebar({ user, onNavigate }: AppSidebarProps) {
         </nav>
       </div>
 
-      {/* Bottom-Left Profile Navigation & Dedicated Sign Out Control */}
-      <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
+      {/* Persistent Bottom-Left Profile Navigation & Dedicated Sign Out Control */}
+      <div className="shrink-0 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
         <div className="flex items-center gap-1.5">
           <Link
             href="/profile"
@@ -129,7 +130,7 @@ export function AppSidebar({ user, onNavigate }: AppSidebarProps) {
             className={`group flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border p-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-zinc-300 ${
               isProfileActive
                 ? "border-zinc-900 bg-zinc-900 text-white shadow-xs dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                : "border-zinc-200 bg-zinc-50/80 text-zinc-900 hover:border-zinc-300 hover:bg-zinc-100 active:bg-zinc-200/70 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-900"
+                : "border-zinc-200 bg-zinc-50 text-zinc-900 hover:border-zinc-300 hover:bg-zinc-100 active:bg-zinc-200/70 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80"
             }`}
           >
             <UserAvatar
@@ -158,6 +159,14 @@ export function AppSidebar({ user, onNavigate }: AppSidebarProps) {
                 {user.role} · {user.memberCode}
               </p>
             </div>
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                isProfileActive
+                  ? "text-zinc-300 dark:text-zinc-600"
+                  : "text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-200"
+              }`}
+            />
           </Link>
 
           <form action={logoutAction} className="shrink-0">

@@ -408,12 +408,12 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
         <CardContent className="p-0">
           {copies.length === 0 ? (
             <div className="p-8 text-center space-y-3">
-              <div className="flex size-12 mx-auto items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+              <div className="flex size-12 mx-auto items-center justify-center rounded-full bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500">
                 <Barcode className="size-6" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-zinc-900">No Physical Copies Registered</h4>
-                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">No Physical Copies Registered</h4>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
                   There are currently no physical copy items tracked in the inventory for this title.
                 </p>
               </div>
@@ -429,7 +429,7 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-100 bg-zinc-50/50 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <thead className="border-b border-zinc-200 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
                   <tr>
                     <th className="py-3 pl-4 pr-3 sm:pl-6">Copy #</th>
                     <th className="px-3 py-3">Barcode</th>
@@ -442,20 +442,20 @@ export default async function BookDetailsPage({ params }: BookDetailsPageProps) 
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 text-zinc-700">
+                <tbody className="divide-y divide-zinc-100 text-zinc-700 dark:divide-zinc-800 dark:text-zinc-300">
                   {copies.map((copy, index) => (
-                    <tr key={copy.id} className="hover:bg-zinc-50/70 transition-colors">
-                      <td className="py-3 pl-4 pr-3 font-semibold text-zinc-900 sm:pl-6">
+                    <tr key={copy.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                      <td className="py-3 pl-4 pr-3 font-semibold text-zinc-900 dark:text-zinc-100 sm:pl-6">
                         Copy {index + 1}
                       </td>
-                      <td className="px-3 py-3 font-mono font-medium text-zinc-800">
-                        <div className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5">
+                      <td className="px-3 py-3 font-mono font-medium text-zinc-800 dark:text-zinc-200">
+                        <div className="inline-flex items-center gap-1.5 rounded border border-zinc-200 bg-zinc-50 px-2 py-0.5 dark:border-zinc-700 dark:bg-zinc-800">
                           <Barcode className="size-3 text-zinc-400" />
                           <span>{copy.barcode || `ID: ${copy.id.slice(0, 8)}`}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        <div className="flex items-center gap-1 text-zinc-600">
+                        <div className="flex items-center gap-1 text-zinc-600 dark:text-zinc-300">
                           <MapPin className="size-3 text-zinc-400" />
                           <span>{copy.shelfLocation}</span>
                         </div>

@@ -23,8 +23,8 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full bg-zinc-50 text-zinc-900 transition-colors duration-150 dark:bg-zinc-950 dark:text-zinc-100">
-      {/* Desktop Persistent Sidebar */}
-      <div className="hidden shrink-0 lg:block lg:w-64">
+      {/* Desktop Persistent Sidebar (pinned to viewport height so bottom profile never scrolls away) */}
+      <div className="hidden shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen lg:w-64">
         <AppSidebar user={user} />
       </div>
 
