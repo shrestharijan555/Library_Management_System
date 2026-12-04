@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, count } from "drizzle-orm";
 import { db } from "@/db";
 import {
   books,
@@ -17,6 +17,39 @@ import { requireAuthUser } from "@/lib/auth/session";
 import { hasPermission, PERMISSIONS } from "@/config/roles";
 import { bookFormSchema } from "@/lib/catalogue/validation";
 import { logAudit } from "@/lib/audit/logger";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { validateAvatarUpload } from "@/lib/profile/avatar";
+import {
+  BOOK_COVER_BUCKET,
+  cleanupSupersededBookCover,
+} from "@/lib/catalogue/cover-storage";
+import { randomUUID } from "node:crypto";
+
+/**
+ * Safely deletes a managed `book-covers` Storage object only when no book in the
+ * database references it. Never throws so database operations remain unaffected.
+ */
+async function safeCleanupBookCover(coverUrl: string | null | undefined): Promise<void> {
+  if (!coverUrl) return;
+  const supabase = createAdminClient();
+  if (!supabase) return;
+
+  await cleanupSupersededBookCover(coverUrl, {
+    countReferences: async (url) => {
+      const [row] = await db
+        .select({ value: count() })
+        .from(books)
+        .where(eq(books.coverImageUrl, url));
+      return Number(row?.value ?? 0);
+    },
+    removeFromStorage: async (objectPath) => {
+      const { error } = await supabase.storage
+        .from(BOOK_COVER_BUCKET)
+        .remove([objectPath]);
+      return { error };
+    },
+  });
+}
 
 export interface CatalogueActionResult {
   success?: boolean;
@@ -374,6 +407,15 @@ export async function updateBookAction(
     }
   }
 
+  // Capture existing cover URL before update so superseded managed covers are cleaned up
+  // only after the database update succeeds.
+  const existingBook = await db.query.books.findFirst({
+    where: eq(books.id, bookId),
+    columns: { coverImageUrl: true },
+  });
+  const previousCoverUrl = existingBook?.coverImageUrl ?? null;
+  const nextCoverUrl = data.coverImageUrl || null;
+
   try {
     // 1. Update book record
     await db
@@ -383,7 +425,7 @@ export async function updateBookAction(
         subtitle: data.subtitle || null,
         isbn: cleanIsbn,
         description: data.description || null,
-        coverImageUrl: data.coverImageUrl || null,
+        coverImageUrl: nextCoverUrl,
         edition: data.edition || null,
         publishYear: data.publishYear || null,
         pages: data.pages || null,
@@ -423,6 +465,11 @@ export async function updateBookAction(
     return {
       error: "An unexpected error occurred while updating the book.",
     };
+  }
+
+  // Only after DB update succeeded: safely remove superseded managed cover if unreferenced
+  if (previousCoverUrl && previousCoverUrl !== nextCoverUrl) {
+    await safeCleanupBookCover(previousCoverUrl);
   }
 
   revalidatePath("/catalogue");
@@ -467,6 +514,11 @@ export async function deleteBookAction(bookId: string): Promise<CatalogueActionR
         isbn: bookToDelete?.isbn,
       },
     });
+
+    // Only after DB deletion succeeded: safely clean up managed cover if unreferenced
+    if (bookToDelete?.coverImageUrl) {
+      await safeCleanupBookCover(bookToDelete.coverImageUrl);
+    }
   } catch (err) {
     console.error("Error deleting book:", err);
     return {
@@ -477,4 +529,95 @@ export async function deleteBookAction(bookId: string): Promise<CatalogueActionR
   revalidatePath("/catalogue");
   revalidatePath("/dashboard");
   redirect("/catalogue");
+}
+
+/**
+ * Server Action: Uploads an optimized book cover image to the `book-covers` Supabase Storage bucket.
+ * Enforces `catalogue:create` or `catalogue:update` permissions and server-side magic-byte validation.
+ */
+export async function uploadBookCoverAction(
+  formData: FormData
+): Promise<{ success?: boolean; url?: string; error?: string }> {
+  const session = await requireAuthUser();
+  if (
+    !hasPermission(session.appUser.role, PERMISSIONS.CREATE_BOOK) &&
+    !hasPermission(session.appUser.role, PERMISSIONS.UPDATE_BOOK)
+  ) {
+    return { error: "Unauthorized. You do not have permission to upload book covers." };
+  }
+
+  const file = formData.get("cover");
+  if (!(file instanceof File)) {
+    return { error: "Please select a valid cover image file." };
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return { error: "Unable to read the uploaded cover image." };
+  }
+
+  const validation = validateAvatarUpload({ type: file.type, size: file.size }, bytes);
+  if (!validation.valid || !validation.mime || !validation.ext) {
+    return { error: validation.error || "Invalid cover image." };
+  }
+
+  const supabase = createAdminClient();
+  if (!supabase) {
+    return { error: "Cover storage service is not configured." };
+  }
+
+  const objectPath = `covers/${randomUUID()}.${validation.ext}`;
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from(BOOK_COVER_BUCKET)
+      .upload(objectPath, Buffer.from(bytes), {
+        contentType: validation.mime,
+        upsert: false,
+        cacheControl: "31536000",
+      });
+
+    if (uploadError) {
+      console.error("uploadBookCoverAction storage error:", uploadError);
+      return { error: "Failed to upload book cover. Please try again." };
+    }
+
+    const { data: urlData } = supabase.storage.from(BOOK_COVER_BUCKET).getPublicUrl(objectPath);
+
+    await logAudit(db, {
+      userId: session.appUser.id,
+      action: "book_cover_uploaded",
+      entityType: "book",
+      entityId: session.appUser.id,
+      details: { objectPath, mime: validation.mime, sizeBytes: bytes.length },
+    });
+
+    return { success: true, url: urlData.publicUrl };
+  } catch (err) {
+    console.error("uploadBookCoverAction error:", err);
+    return { error: "Unable to upload book cover right now." };
+  }
+}
+
+/**
+ * Server Action: Removes an unsaved, unreferenced book cover uploaded during an active
+ * form session (e.g., replaced or cleared before saving the book).
+ * Enforces `catalogue:create` or `catalogue:update` permissions and never removes
+ * any cover still referenced by a book in the database or hosted externally.
+ */
+export async function cleanupUnsavedBookCoverAction(
+  coverUrl: string
+): Promise<{ success: boolean }> {
+  const session = await requireAuthUser();
+  if (
+    !hasPermission(session.appUser.role, PERMISSIONS.CREATE_BOOK) &&
+    !hasPermission(session.appUser.role, PERMISSIONS.UPDATE_BOOK)
+  ) {
+    return { success: false };
+  }
+
+  await safeCleanupBookCover(coverUrl);
+  return { success: true };
 }

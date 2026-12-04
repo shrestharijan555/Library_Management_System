@@ -126,28 +126,69 @@ function canvasToBlob(
   });
 }
 
+export interface CropOptimizeOptions {
+  zoom?: number;
+  /** Normalized pan offset in [-1, 1] along X axis (0 = centered) */
+  offsetX?: number;
+  /** Normalized pan offset in [-1, 1] along Y axis (0 = centered) */
+  offsetY?: number;
+  /** Target output width in pixels (defaults to 512) */
+  outputWidth?: number;
+  /** Target output height in pixels (defaults to 512) */
+  outputHeight?: number;
+  /** Target maximum compressed bytes (defaults to 350 KB) */
+  targetMaxBytes?: number;
+  /** Base filename without extension */
+  fileNameBase?: string;
+}
+
 /**
- * Automatically center-crops (with optional zoom 1.0..2.5), resizes to max 512x512,
- * and compresses into WebP (or JPEG fallback) targeting <= 350 KB.
+ * Automatically crops (with zoom 1.0..3.0 and pan offsetX/offsetY), resizes to target
+ * dimensions, preserves EXIF orientation & transparent PNGs, and compresses into WebP/JPEG.
  */
-export async function optimizeAvatarImage(
+export async function optimizeCroppedImage(
   file: File,
-  options?: { zoom?: number; maxDimension?: number }
+  options?: CropOptimizeOptions
 ): Promise<OptimizedAvatarOutput> {
-  const zoom = Math.min(2.5, Math.max(1, options?.zoom ?? 1));
-  const maxDim = options?.maxDimension ?? AVATAR_TARGET_DIMENSION;
+  const zoom = Math.min(3, Math.max(1, options?.zoom ?? 1));
+  const offsetX = Math.min(1, Math.max(-1, options?.offsetX ?? 0));
+  const offsetY = Math.min(1, Math.max(-1, options?.offsetY ?? 0));
+  const targetW = options?.outputWidth ?? AVATAR_TARGET_DIMENSION;
+  const targetH = options?.outputHeight ?? AVATAR_TARGET_DIMENSION;
+  const targetMaxBytes = options?.targetMaxBytes ?? AVATAR_TARGET_MAX_BYTES;
+  const fileNameBase = options?.fileNameBase ?? "avatar";
+  const targetAspect = targetW / targetH;
 
   const decoded = await decodeImageSafely(file);
   try {
-    const minSide = Math.min(decoded.width, decoded.height);
-    const cropSize = minSide / zoom;
-    const sx = (decoded.width - cropSize) / 2;
-    const sy = (decoded.height - cropSize) / 2;
+    // Compute largest base crop rectangle matching targetAspect inside source image
+    const srcAspect = decoded.width / decoded.height;
+    let baseCropW: number;
+    let baseCropH: number;
+    if (srcAspect > targetAspect) {
+      baseCropH = decoded.height;
+      baseCropW = baseCropH * targetAspect;
+    } else {
+      baseCropW = decoded.width;
+      baseCropH = baseCropW / targetAspect;
+    }
 
-    const outSize = Math.min(maxDim, Math.max(64, Math.round(cropSize)));
+    const cropW = baseCropW / zoom;
+    const cropH = baseCropH / zoom;
+
+    const maxPanX = Math.max(0, (decoded.width - cropW) / 2);
+    const maxPanY = Math.max(0, (decoded.height - cropH) / 2);
+
+    const sx = (decoded.width - cropW) / 2 - offsetX * maxPanX;
+    const sy = (decoded.height - cropH) / 2 - offsetY * maxPanY;
+
+    const scale = Math.min(1, targetW / cropW, targetH / cropH);
+    const outW = Math.max(64, Math.round(cropW * scale));
+    const outH = Math.max(64, Math.round(cropH * scale));
+
     const canvas = document.createElement("canvas");
-    canvas.width = outSize;
-    canvas.height = outSize;
+    canvas.width = outW;
+    canvas.height = outH;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) {
@@ -156,7 +197,7 @@ export async function optimizeAvatarImage(
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    decoded.drawTo(ctx, sx, sy, cropSize, cropSize, 0, 0, outSize, outSize);
+    decoded.drawTo(ctx, sx, sy, cropW, cropH, 0, 0, outW, outH);
 
     // Prefer WebP when the browser encoder produces image/webp; otherwise fall back to JPEG
     const qualities = [0.86, 0.76, 0.66, 0.56];
@@ -171,7 +212,7 @@ export async function optimizeAvatarImage(
     if (chosenMime === "image/jpeg") {
       ctx.globalCompositeOperation = "destination-over";
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, outSize, outSize);
+      ctx.fillRect(0, 0, outW, outH);
       ctx.globalCompositeOperation = "source-over";
     }
 
@@ -182,17 +223,17 @@ export async function optimizeAvatarImage(
           : await canvasToBlob(canvas, chosenMime, q);
       if (!blob) continue;
       chosenBlob = blob;
-      if (blob.size <= AVATAR_TARGET_MAX_BYTES) {
+      if (blob.size <= targetMaxBytes) {
         break;
       }
     }
 
     if (!chosenBlob) {
-      throw new Error("Failed to compress profile picture.");
+      throw new Error("Failed to compress image.");
     }
 
     const ext = chosenMime === "image/webp" ? "webp" : "jpg";
-    const optimizedFile = new File([chosenBlob], `avatar.${ext}`, {
+    const optimizedFile = new File([chosenBlob], `${fileNameBase}.${ext}`, {
       type: chosenMime,
       lastModified: Date.now(),
     });
@@ -201,11 +242,28 @@ export async function optimizeAvatarImage(
       file: optimizedFile,
       originalBytes: file.size,
       optimizedBytes: optimizedFile.size,
-      width: outSize,
-      height: outSize,
+      width: outW,
+      height: outH,
       mime: chosenMime,
     };
   } finally {
     decoded.cleanup();
   }
+}
+
+/** Backwards-compatible wrapper for square profile picture optimization. */
+export async function optimizeAvatarImage(
+  file: File,
+  options?: { zoom?: number; maxDimension?: number; offsetX?: number; offsetY?: number }
+): Promise<OptimizedAvatarOutput> {
+  const dim = options?.maxDimension ?? AVATAR_TARGET_DIMENSION;
+  return optimizeCroppedImage(file, {
+    zoom: options?.zoom,
+    offsetX: options?.offsetX,
+    offsetY: options?.offsetY,
+    outputWidth: dim,
+    outputHeight: dim,
+    targetMaxBytes: AVATAR_TARGET_MAX_BYTES,
+    fileNameBase: "avatar",
+  });
 }

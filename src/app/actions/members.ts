@@ -79,6 +79,13 @@ export async function createMemberAction(
 
   const data = validation.data;
 
+  // Prevent privilege escalation: only Admins may create Admin accounts
+  if (data.role === "admin" && session.appUser.role !== "admin") {
+    return {
+      error: "Unauthorized. Only Administrators can create Administrator accounts.",
+    };
+  }
+
   // Determine final member code
   let finalMemberCode: string;
   if (data.memberCode && data.memberCode.trim().length > 0) {
@@ -219,6 +226,13 @@ export async function updateMemberAction(
   }
 
   const data = validation.data;
+
+  // Prevent privilege escalation: only Admins may create Admin accounts
+  if (data.role === "admin" && session.appUser.role !== "admin") {
+    return {
+      error: "Unauthorized. Only Administrators can create Administrator accounts.",
+    };
+  }
 
   // Verify member exists
   const existing = await db.query.users.findFirst({

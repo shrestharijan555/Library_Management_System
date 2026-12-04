@@ -289,7 +289,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
           </p>
         </div>
 
-        {canCreateMember && <CreateMemberDialog />}
+        {canCreateMember && <CreateMemberDialog currentUserRole={appUser.role} />}
       </div>
 
       {/* Interactive Clickable KPI Filter Cards */}
