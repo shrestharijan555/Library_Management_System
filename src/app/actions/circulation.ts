@@ -8,6 +8,7 @@ import { users, bookCopies, books, loans, reservations, fines, auditLogs, author
 import { requireAuthUser } from "@/lib/auth/session";
 import { hasPermission, PERMISSIONS } from "@/config/roles";
 import { formatCurrency } from "@/lib/utils";
+import { awardIssueHonourPoints, awardReturnHonourPoints } from "@/lib/rewards/honour";
 import {
   getPolicyForRole,
   calculateOverdueFine,
@@ -224,20 +225,38 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
 
       await syncBookCopyCounters(copy.bookId, tx);
 
+      // Award +5 Honour Points atomically inside the checkout transaction (idempotent via dedupe_key)
+      const issueReward = await awardIssueHonourPoints(tx, {
+        userId: appUser.id,
+        loanId: newLoanId,
+        bookId: copy.bookId,
+        bookTitle: copy.book.title,
+      });
+
       await recordAudit(
         tx,
         "loan_issued",
         "loan",
         newLoanId,
-        { copyId, memberId: appUser.id, dueDate, memberCode },
+        {
+          copyId,
+          memberId: appUser.id,
+          dueDate,
+          memberCode,
+          honourPointsAwarded: issueReward.totalPointsAwarded,
+        },
         session.appUser.id
       );
 
-      // Notify borrower
+      // Notify borrower (combined single notification including issue Honour Points when newly awarded)
+      const issueRewardSuffix =
+        issueReward.wasNewlyAwarded && issueReward.totalPointsAwarded > 0
+          ? ` You earned +${issueReward.totalPointsAwarded} Honour Points!`
+          : "";
       await sendNotification(tx, {
         userId: appUser.id,
         title: "Book Checked Out",
-        message: `"${copy.book.title}" was checked out to your account. Due date: ${dueDate.toLocaleDateString()}.`,
+        message: `"${copy.book.title}" was checked out to your account. Due date: ${dueDate.toLocaleDateString()}.${issueRewardSuffix}`,
         type: "loan_issued",
         link: "/my-loans",
       });
@@ -251,6 +270,10 @@ export async function issueLoanAction(_prevState: unknown, formData: FormData): 
   revalidatePath("/my-loans");
   revalidatePath(`/catalogue/${copy.bookId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/profile");
+  revalidatePath(`/profile/${appUser.id}`);
+  revalidatePath("/leaderboard");
+  revalidatePath("/members");
 
   return {
     success: true,
@@ -430,23 +453,69 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
 
       await syncBookCopyCounters(copy.bookId, tx);
 
+      // Award Honour Points & achievements atomically inside the return transaction (user-locked & idempotent)
+      let returnReward: Awaited<ReturnType<typeof awardReturnHonourPoints>> | null = null;
+      if (borrower) {
+        returnReward = await awardReturnHonourPoints(tx, {
+          userId: borrower.id,
+          loanId: loanRec.id,
+          bookId: copy.bookId,
+          bookTitle,
+          dueDate: loanRec.dueDate,
+          returnDate: now,
+        });
+      }
+
       await recordAudit(
         tx,
         "loan_returned",
         "loan",
         loanId,
-        { copyId: copy.id, fineCents: fineCalc.fineCents, allocatedToHold: Boolean(nextReservation) },
+        {
+          copyId: copy.id,
+          fineCents: fineCalc.fineCents,
+          allocatedToHold: Boolean(nextReservation),
+          honourPointsAwarded: returnReward?.totalPointsAwarded ?? 0,
+          unlockedAchievements: returnReward?.unlockedAchievements ?? [],
+        },
         session.appUser.id
       );
 
-      // Notify borrower of successful check-in
+      // Notify borrower of successful check-in (single combined, idempotent reward summary)
       if (borrower) {
+        const breakdownParts: string[] = [];
+        if (returnReward && returnReward.returnPointsAwarded > 0) {
+          breakdownParts.push(`+${returnReward.returnPointsAwarded} return`);
+        }
+        if (returnReward && returnReward.onTimeBonusAwarded > 0) {
+          breakdownParts.push(`+${returnReward.onTimeBonusAwarded} on-time`);
+        }
+        if (returnReward && returnReward.milestoneBonusAwarded > 0) {
+          const mLabel = returnReward.milestonesReached.join("/");
+          breakdownParts.push(`+${returnReward.milestoneBonusAwarded} ${mLabel}-book milestone`);
+        }
+
+        const rewardSuffix =
+          returnReward && returnReward.totalPointsAwarded > 0
+            ? ` Earned +${returnReward.totalPointsAwarded} Honour Points (${breakdownParts.join(", ")}).`
+            : "";
+        const achievementSuffix =
+          returnReward && returnReward.unlockedAchievements.length > 0
+            ? ` Achievement unlocked: ${returnReward.unlockedAchievements.join(", ")}!`
+            : "";
+
         await sendNotification(tx, {
           userId: borrower.id,
-          title: "Book Return Confirmed",
-          message: `"${bookTitle}" has been returned successfully.`,
+          title:
+            returnReward && returnReward.unlockedAchievements.length > 0
+              ? `Book Returned · Achievement Unlocked!`
+              : "Book Return Confirmed",
+          message: `"${bookTitle}" has been returned successfully.${rewardSuffix}${achievementSuffix}`,
           type: "loan_returned",
-          link: "/my-loans",
+          link:
+            returnReward && returnReward.totalPointsAwarded > 0
+              ? "/profile#honour-points"
+              : "/my-loans",
         });
       }
     });
@@ -463,6 +532,12 @@ export async function returnLoanAction(_prevState: unknown, formData: FormData):
   revalidatePath("/fines");
   revalidatePath(`/catalogue/${copy.bookId}`);
   revalidatePath("/dashboard");
+  revalidatePath("/profile");
+  if (borrower) {
+    revalidatePath(`/profile/${borrower.id}`);
+  }
+  revalidatePath("/leaderboard");
+  revalidatePath("/members");
 
   const returnMessage = fineCalc.fineCents > 0
     ? `Book returned. ${fineCalc.formattedNotice}`

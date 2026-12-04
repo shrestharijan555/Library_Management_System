@@ -79,6 +79,10 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
     roles: ["student", "staff"],
   },
   {
+    title: "Leaderboard",
+    href: "/leaderboard",
+  },
+  {
     title: "Fines & Dues",
     href: "/fines",
     roles: ["admin", "librarian"],

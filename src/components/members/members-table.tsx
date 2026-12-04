@@ -12,6 +12,8 @@ import {
   BookMarked,
   Receipt,
   Eye,
+  Award,
+  UserRound,
 } from "lucide-react";
 import type { User as MemberUser } from "@/types";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +26,7 @@ import { DeleteMemberDialog } from "./delete-member-dialog";
 export interface EnrichedMemberItem extends MemberUser {
   activeLoansCount: number;
   unpaidFinesCents: number;
+  honourPoints?: number;
 }
 
 interface MembersTableProps {
@@ -123,17 +126,29 @@ export function MembersTable({ members, currentUser, canEdit }: MembersTableProp
                         {getInitials(member.fullName)}
                       </div>
                       <div className="min-w-0">
-                        <Link
-                          href={`/members/${member.id}`}
-                          className="font-bold text-zinc-900 hover:underline block dark:text-zinc-100"
-                        >
-                          {member.fullName}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Link
+                            href={`/members/${member.id}`}
+                            className="font-bold text-zinc-900 hover:underline dark:text-zinc-100"
+                          >
+                            {member.fullName}
+                          </Link>
                           {isSelf && (
-                            <span className="ml-1.5 rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.2 text-[9px] font-semibold text-zinc-600 dark:text-zinc-400">
+                            <span className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.2 text-[9px] font-semibold text-zinc-600 dark:text-zinc-400">
                               You
                             </span>
                           )}
-                        </Link>
+                          {(member.honourPoints ?? 0) > 0 && (
+                            <Link
+                              href={`/profile/${member.id}`}
+                              title="View public reader profile & Honour Score"
+                              className="inline-flex items-center gap-0.5 rounded-full border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-700 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+                            >
+                              <Award className="size-2.5" />
+                              {member.honourPoints}
+                            </Link>
+                          )}
+                        </div>
                         <span className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate block">
                           {member.email}
                         </span>
@@ -204,6 +219,17 @@ export function MembersTable({ members, currentUser, canEdit }: MembersTableProp
                   {/* Actions */}
                   <td className="py-3.5 pl-3 pr-4 text-right sm:pr-6">
                     <div className="flex items-center justify-end gap-1.5">
+                      {member.status === "active" && (
+                        <Link
+                          href={`/profile/${member.id}`}
+                          title="View public reader profile"
+                          aria-label={`View public reader profile for ${member.fullName}`}
+                        >
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
+                            <UserRound className="size-3.5" />
+                          </Button>
+                        </Link>
+                      )}
                       <Link href={`/members/${member.id}`}>
                         <Button variant="outline" size="sm" className="h-7 px-2 text-xs gap-1">
                           <Eye className="size-3" />

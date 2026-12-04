@@ -34,6 +34,7 @@ import {
   Receipt,
   Bookmark,
   ShieldAlert,
+  ExternalLink,
 } from "lucide-react";
 import { EditMemberDialog } from "@/components/members/edit-member-dialog";
 import { MemberStatusDialog } from "@/components/members/member-status-dialog";
@@ -227,6 +228,15 @@ export default async function MemberDetailsPage({ params }: MemberDetailsPagePro
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {member.status === "active" && (
+            <Link
+              href={`/profile/${member.id}`}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-800 shadow-xs transition-colors hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              <ExternalLink className="size-3.5" />
+              <span>Public Profile</span>
+            </Link>
+          )}
           {canEdit && (
             <>
               <EditMemberDialog member={member} variant="button" />

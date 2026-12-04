@@ -11,8 +11,15 @@ import { reservations } from "./reservations";
 import { fines } from "./fines";
 import { notifications } from "./notifications";
 import { auditLogs } from "./audit-logs";
+import { userProfiles } from "./user-profiles";
+import { honourLedger } from "./honour-ledger";
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
+  profile: one(userProfiles, {
+    fields: [users.id],
+    references: [userProfiles.userId],
+  }),
+  honourLedger: many(honourLedger),
   loans: many(loans, { relationName: "user_loans" }),
   issuedLoans: many(loans, { relationName: "issued_by_loans" }),
   reservations: many(reservations),
@@ -134,6 +141,28 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   user: one(users, {
     fields: [notifications.userId],
     references: [users.id],
+  }),
+}));
+
+export const userProfilesRelations = relations(userProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [userProfiles.userId],
+    references: [users.id],
+  }),
+}));
+
+export const honourLedgerRelations = relations(honourLedger, ({ one }) => ({
+  user: one(users, {
+    fields: [honourLedger.userId],
+    references: [users.id],
+  }),
+  loan: one(loans, {
+    fields: [honourLedger.loanId],
+    references: [loans.id],
+  }),
+  book: one(books, {
+    fields: [honourLedger.bookId],
+    references: [books.id],
   }),
 }));
 

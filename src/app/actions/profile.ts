@@ -15,6 +15,7 @@ import {
   isOwnedAvatarPath,
   validateAvatarUpload,
 } from "@/lib/profile/avatar";
+import { sanitizeAndValidateBio, upsertUserBio } from "@/lib/profile/bio";
 
 const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters.").max(100),
@@ -38,6 +39,47 @@ export interface ProfileActionResult {
   message?: string;
   error?: string;
   avatarUrl?: string | null;
+  bio?: string | null;
+}
+
+/**
+ * Update or clear the authenticated user's own public reader bio.
+ * Users can strictly only modify their own bio.
+ */
+export async function updateOwnBioAction(
+  _prevState: ProfileActionResult | null,
+  formData: FormData
+): Promise<ProfileActionResult> {
+  const { appUser } = await requireAuthUser();
+
+  const rawBio = formData.get("bio")?.toString() ?? "";
+  const validated = sanitizeAndValidateBio(rawBio);
+  if (!validated.valid) {
+    return { error: validated.error || "Invalid bio." };
+  }
+
+  const saved = await upsertUserBio(appUser.id, validated.value);
+  if (!saved.ok) {
+    return { error: saved.error || "Unable to save bio right now." };
+  }
+
+  await logAudit(db, {
+    userId: appUser.id,
+    action: validated.value ? "bio_updated" : "bio_removed",
+    entityType: "user",
+    entityId: appUser.id,
+    details: { length: validated.value?.length ?? 0 },
+  });
+
+  revalidatePath("/profile");
+  revalidatePath(`/profile/${appUser.id}`);
+  revalidatePath("/dashboard");
+
+  return {
+    success: true,
+    message: validated.value ? "Bio saved successfully." : "Bio removed.",
+    bio: validated.value,
+  };
 }
 
 export async function updateOwnProfileAction(

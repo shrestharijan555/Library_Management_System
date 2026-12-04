@@ -66,8 +66,8 @@ export function AppHeader({
         {/* Theme Toggle (Light / Dark Mode) */}
         <ThemeToggle />
 
-        {/* In-App Notifications Bell Popover */}
-        <NotificationBell />
+        {/* In-App Notifications Bell Popover & Real-Time Toast Stack */}
+        <NotificationBell key={user.id} userId={user.id} />
 
         {/* User Account Popover */}
         <UserMenu user={user} />

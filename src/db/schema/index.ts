@@ -12,4 +12,6 @@ export * from "./fines";
 export * from "./notifications";
 export * from "./audit-logs";
 export * from "./settings";
+export * from "./user-profiles";
+export * from "./honour-ledger";
 export * from "./relations";

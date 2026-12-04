@@ -27,10 +27,12 @@ import {
   ChevronRight,
   UserX,
   X,
+  Trophy,
 } from "lucide-react";
 import { MembersSearch } from "@/components/members/members-search";
 import { MembersFilters } from "@/components/members/members-filters";
 import { MembersTable, type EnrichedMemberItem } from "@/components/members/members-table";
+import { getBatchHonourScores } from "@/lib/rewards/honour";
 import { CreateMemberDialog } from "@/components/members/create-member-dialog";
 
 interface MembersPageProps {
@@ -139,9 +141,10 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
   // 5. Aggregate active loan counts and unpaid fines for current batch in parallel
   let activeLoansMap: Record<string, number> = {};
   let unpaidFinesMap: Record<string, number> = {};
+  let honourScoresMap = new Map<string, number>();
 
   if (userIds.length > 0) {
-    const [loanCounts, finesSums] = await Promise.all([
+    const [loanCounts, finesSums, honourMap] = await Promise.all([
       db
         .select({
           userId: loans.userId,
@@ -158,7 +161,10 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
         .from(fines)
         .where(and(sql`${fines.userId} IN ${userIds}`, eq(fines.status, "unpaid")))
         .groupBy(fines.userId),
+      getBatchHonourScores(userIds),
     ]);
+
+    honourScoresMap = honourMap;
 
     activeLoansMap = loanCounts.reduce((acc, curr) => {
       acc[curr.userId] = curr.count;
@@ -175,6 +181,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
     ...u,
     activeLoansCount: activeLoansMap[u.id] || 0,
     unpaidFinesCents: unpaidFinesMap[u.id] || 0,
+    honourPoints: honourScoresMap.get(u.id) ?? 0,
   }));
 
   // Filter by standing if requested
@@ -289,7 +296,15 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
           </p>
         </div>
 
-        {canCreateMember && <CreateMemberDialog currentUserRole={appUser.role} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/leaderboard">
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
+              <Trophy className="size-3.5" />
+              <span>Leaderboard</span>
+            </Button>
+          </Link>
+          {canCreateMember && <CreateMemberDialog currentUserRole={appUser.role} />}
+        </div>
       </div>
 
       {/* Interactive Clickable KPI Filter Cards */}

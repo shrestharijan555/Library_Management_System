@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadDashboardChartData, type DashboardChartData } from "@/lib/dashboard/charts";
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
+import { getUserHonourSummary, type UserHonourSummary } from "@/lib/rewards/honour";
+import { HonourSummaryCard } from "@/components/rewards/honour-summary-card";
 import { formatCurrency } from "@/lib/utils";
 import {
   Users,
@@ -71,6 +73,21 @@ export default async function DashboardPage() {
   let personalPendingReservations = 0;
   let personalReadyPickupCount = 0;
   let personalUnpaidFinesCents = 0;
+  let honourSummary: UserHonourSummary = {
+    totalPoints: 0,
+    issuePoints: 0,
+    returnPoints: 0,
+    booksIssued: 0,
+    booksReturned: 0,
+    onTimeReturns: 0,
+    milestones: [],
+    achievedCount: 0,
+    latestAchievement: null,
+    nextMilestone: { target: 1, label: "First Book", shortLabel: "1 Book" },
+    booksRemaining: 1,
+    progressPercent: 0,
+    history: [],
+  };
 
   let chartData: DashboardChartData = isStaffDesk
     ? {
@@ -98,6 +115,7 @@ export default async function DashboardPage() {
         unpaidFineRes,
         recentLoansRes,
         loadedChart,
+        loadedHonour,
       ] = await Promise.all([
         db.select({ count: count() }).from(users).where(eq(users.status, "active")),
         db.select({ count: count() }).from(books),
@@ -122,6 +140,7 @@ export default async function DashboardPage() {
           .orderBy(desc(loans.issueDate))
           .limit(5),
         loadDashboardChartData(appUser, "30d"),
+        getUserHonourSummary(appUser.id, 0),
       ]);
 
       realMemberCount = memberRes[0]?.count ?? 0;
@@ -134,6 +153,7 @@ export default async function DashboardPage() {
       realUnpaidFinesCents = Number(unpaidFineRes[0]?.total ?? 0);
       recentActivity = recentLoansRes;
       chartData = loadedChart;
+      honourSummary = loadedHonour;
 
       if (loadedChart.kind === "operational") {
         const cb = loadedChart.copyBreakdown;
@@ -141,7 +161,7 @@ export default async function DashboardPage() {
         realCopyCount = cb.available + cb.borrowed + cb.reserved + cb.other;
       }
     } else {
-      const [studentLoans, resStatusRows, fineRes, loadedChart] = await Promise.all([
+      const [studentLoans, resStatusRows, fineRes, loadedChart, loadedHonour] = await Promise.all([
         db
           .select({
             id: loans.id,
@@ -164,7 +184,10 @@ export default async function DashboardPage() {
           .from(fines)
           .where(and(eq(fines.userId, appUser.id), eq(fines.status, "unpaid"))),
         loadDashboardChartData(appUser, "6m"),
+        getUserHonourSummary(appUser.id, 0),
       ]);
+
+      honourSummary = loadedHonour;
 
       personalActiveLoans = studentLoans;
       personalOverdueCount = studentLoans.filter((l) => new Date(l.dueDate) < now).length;
@@ -376,29 +399,36 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-zinc-200 dark:border-zinc-800">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold">Borrowing Policy</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Max Active Loans</span>
-                  <span className="font-semibold">{userPolicy.maxActiveLoans} books</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Loan Duration</span>
-                  <span className="font-semibold">{userPolicy.loanDurationDays} days</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Max Renewals</span>
-                  <span className="font-semibold">{userPolicy.maxRenewals}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">Overdue Fine</span>
-                  <span className="font-semibold">{formatCurrency(userPolicy.finePerDayCents)}/day</span>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              <HonourSummaryCard
+                summary={honourSummary}
+                compact
+                detailsHref="/profile#honour-points"
+              />
+              <Card className="border-zinc-200 dark:border-zinc-800">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-semibold">Borrowing Policy</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Max Active Loans</span>
+                    <span className="font-semibold">{userPolicy.maxActiveLoans} books</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Loan Duration</span>
+                    <span className="font-semibold">{userPolicy.loanDurationDays} days</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Max Renewals</span>
+                    <span className="font-semibold">{userPolicy.maxRenewals}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Overdue Fine</span>
+                    <span className="font-semibold">{formatCurrency(userPolicy.finePerDayCents)}/day</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </>
       )}
@@ -554,6 +584,13 @@ export default async function DashboardPage() {
 
           {/* Graphical Circulation & Inventory Reports */}
           <DashboardCharts initialData={chartData} />
+
+          {/* Compact Reading Rewards for Staff/Admin */}
+          <HonourSummaryCard
+            summary={honourSummary}
+            compact
+            detailsHref="/profile#honour-points"
+          />
 
           {/* Recent Circulation Activity */}
           <Card className="border-zinc-200 dark:border-zinc-800">

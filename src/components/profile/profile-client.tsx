@@ -15,6 +15,9 @@ import {
   Loader2,
   Camera,
   Trash2,
+  Pencil,
+  ExternalLink,
+  BookOpen,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,11 +33,15 @@ import {
 import { AVATAR_ALLOWED_MIMES, type AllowedAvatarMime } from "@/lib/profile/avatar";
 import {
   updateOwnProfileAction,
+  updateOwnBioAction,
   changeOwnPasswordAction,
   uploadAvatarAction,
   removeAvatarAction,
   type ProfileActionResult,
 } from "@/app/actions/profile";
+import { HonourSummaryCard } from "@/components/rewards/honour-summary-card";
+import type { UserHonourSummary } from "@/lib/rewards/honour";
+import { BIO_MAX_LENGTH } from "@/lib/profile/bio-validation";
 import type { LibraryPolicy } from "@/config/site";
 
 interface ProfileClientProps {
@@ -49,12 +56,14 @@ interface ProfileClientProps {
     department: string;
     gradeClass: string;
     avatarUrl: string | null;
+    bio?: string;
     createdAt: string;
   };
   policy: LibraryPolicy;
+  honourSummary: UserHonourSummary;
 }
 
-export function ProfileClient({ user, policy }: ProfileClientProps) {
+export function ProfileClient({ user, policy, honourSummary }: ProfileClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -74,6 +83,35 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
   const [avatarNotice, setAvatarNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isUploadingAvatar, startUploadAvatar] = useTransition();
   const [isRemovingAvatar, startRemoveAvatar] = useTransition();
+
+  // Editable Reader Bio state
+  const [savedBio, setSavedBio] = useState<string>(user.bio ?? "");
+  const [bioDraft, setBioDraft] = useState<string>(user.bio ?? "");
+  const [isEditingBio, setIsEditingBio] = useState(false);
+  const [bioNotice, setBioNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [isSavingBio, startSaveBio] = useTransition();
+
+  const handleSaveBio = (nextBioValue: string) => {
+    setBioNotice(null);
+    startSaveBio(async () => {
+      const fd = new FormData();
+      fd.set("bio", nextBioValue);
+      const res = await updateOwnBioAction(null, fd);
+      if (res.error) {
+        setBioNotice({ type: "error", text: res.error });
+      } else {
+        const clean = res.bio ?? "";
+        setSavedBio(clean);
+        setBioDraft(clean);
+        setIsEditingBio(false);
+        setBioNotice({
+          type: "success",
+          text: res.message || (clean ? "Bio saved successfully." : "Bio removed."),
+        });
+        router.refresh();
+      }
+    });
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setAvatarNotice(null);
@@ -197,12 +235,20 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
               </div>
             </div>
 
-            <Link href="/settings" className="shrink-0">
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Settings className="size-3.5" />
-                Preferences
-              </Button>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link href={`/profile/${user.id}`}>
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                  <ExternalLink className="size-3.5" />
+                  Public Profile
+                </Button>
+              </Link>
+              <Link href="/settings">
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                  <Settings className="size-3.5" />
+                  Preferences
+                </Button>
+              </Link>
+            </div>
           </div>
 
           {/* Profile Picture Controls */}
@@ -427,6 +473,138 @@ export function ProfileClient({ user, policy }: ProfileClientProps) {
           </Card>
         </div>
       </div>
+
+      {/* Editable Public Reader Bio */}
+      <Card className="border-zinc-200 dark:border-zinc-800">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <BookOpen className="size-4 text-zinc-600 dark:text-zinc-400" />
+                Reader Bio
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Visible on your public reader profile alongside your Honour Score.
+              </CardDescription>
+            </div>
+            {!isEditingBio && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="edit-bio-button"
+                onClick={() => {
+                  setBioDraft(savedBio);
+                  setBioNotice(null);
+                  setIsEditingBio(true);
+                }}
+                className="h-8 gap-1.5 text-xs"
+              >
+                <Pencil className="size-3.5" />
+                {savedBio ? "Edit Bio" : "Add Bio"}
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {bioNotice && (
+            <div
+              role={bioNotice.type === "error" ? "alert" : "status"}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+                bioNotice.type === "error"
+                  ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                  : "border-zinc-200 bg-zinc-100 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              }`}
+            >
+              {bioNotice.type === "error" ? (
+                <AlertCircle className="size-3.5 shrink-0" />
+              ) : (
+                <CheckCircle2 className="size-3.5 shrink-0" />
+              )}
+              <span>{bioNotice.text}</span>
+            </div>
+          )}
+
+          {isEditingBio ? (
+            <div className="space-y-2.5">
+              <textarea
+                id="reader-bio-input"
+                name="bio"
+                rows={3}
+                maxLength={BIO_MAX_LENGTH}
+                value={bioDraft}
+                onChange={(e) => setBioDraft(e.target.value)}
+                disabled={isSavingBio}
+                placeholder="Tell other readers a little about yourself, your interests, and the books you enjoy."
+                className="w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  data-testid="bio-char-count"
+                  className={`text-xs tabular-nums ${
+                    bioDraft.length > BIO_MAX_LENGTH
+                      ? "font-semibold text-rose-600 dark:text-rose-400"
+                      : "text-zinc-500 dark:text-zinc-400"
+                  }`}
+                >
+                  {bioDraft.length} / {BIO_MAX_LENGTH} characters
+                </span>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {savedBio && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isSavingBio}
+                      onClick={() => handleSaveBio("")}
+                      className="h-8 gap-1 text-xs text-zinc-500 hover:text-rose-600 dark:text-zinc-400"
+                    >
+                      <Trash2 className="size-3.5" />
+                      Remove Bio
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSavingBio}
+                    onClick={() => {
+                      setBioDraft(savedBio);
+                      setBioNotice(null);
+                      setIsEditingBio(false);
+                    }}
+                    className="h-8 text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={isSavingBio || bioDraft.length > BIO_MAX_LENGTH}
+                    onClick={() => handleSaveBio(bioDraft)}
+                    className="h-8 text-xs"
+                  >
+                    {isSavingBio && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+                    Save Bio
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : savedBio ? (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+              {savedBio}
+            </p>
+          ) : (
+            <p className="text-xs italic text-zinc-400 dark:text-zinc-500">
+              Tell other readers a little about yourself, your interests, and the books you enjoy.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Honour Points & Auditable Reward History */}
+      <HonourSummaryCard summary={honourSummary} showHistory />
     </div>
   );
 }

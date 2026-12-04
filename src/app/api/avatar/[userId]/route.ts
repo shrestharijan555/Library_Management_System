@@ -28,21 +28,23 @@ export async function GET(
     return NextResponse.json({ error: "Invalid user identifier" }, { status: 400 });
   }
 
-  // Ownership & RBAC enforcement: users may view their own avatar;
-  // only roles with VIEW_MEMBERS (admin/librarian) may view other members' avatars.
+  const target = await db.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { avatarUrl: true, status: true },
+  });
+
+  // Ownership & RBAC enforcement:
+  // - Users may always view their own avatar.
+  // - Roles with VIEW_MEMBERS (Admin/Librarian) may view any member's avatar.
+  // - Other authenticated active users may view avatars of active public reader profiles only.
   const isSelf = session.appUser.id === userId;
   const canViewMembers = hasPermission(
     session.appUser.role as UserRole,
     PERMISSIONS.VIEW_MEMBERS
   );
-  if (!isSelf && !canViewMembers) {
+  if (!isSelf && !canViewMembers && target?.status !== "active") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-
-  const target = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: { avatarUrl: true },
-  });
 
   if (!target?.avatarUrl || !isOwnedAvatarPath(userId, target.avatarUrl)) {
     return NextResponse.json({ error: "Avatar not found" }, { status: 404 });
